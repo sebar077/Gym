@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0C1013">
+<title>Registro Gym</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<style>
+:root{
+  --bg:#0C1013; --surf:#151B21; --surf2:#1E262E; --line:#2C3743;
+  --txt:#E9EFF4; --dim:#8FA0AE; --acc:#F5B02E; --ok:#4DD6C1; --hot:#E5484D;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.35;overscroll-behavior-y:contain}
+body{padding-bottom:120px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:none;background:none;cursor:pointer}
+input,textarea,select{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.mono{font-variant-numeric:tabular-nums}
+.disp{font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(12,16,19,.94);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px;
+  padding-top:calc(10px + env(safe-area-inset-top))}
+.top h1{font-size:15px;margin:0;flex:1;letter-spacing:.08em}
+.top .sub{font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.iconbtn{width:40px;height:40px;border-radius:10px;background:var(--surf2);display:grid;place-items:center;font-size:18px;color:var(--dim)}
+.wrap{padding:14px;max-width:640px;margin:0 auto}
+
+/* week selector */
+.weeks{display:flex;gap:8px;margin-bottom:16px}
+.weeks button{flex:1;padding:10px 0;border-radius:10px;background:var(--surf);border:1px solid var(--line);
+  font-size:13px;font-weight:700;color:var(--dim)}
+.weeks button.on{background:var(--acc);color:#12161a;border-color:var(--acc)}
+
+/* day cards */
+.day{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);
+  border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.day .bar{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.day.done .bar{background:var(--ok)}
+.day.part .bar{background:var(--acc)}
+.day .name{font-size:22px;font-weight:800;letter-spacing:.06em;padding-left:8px}
+.day .meta{font-size:12px;color:var(--dim);padding-left:8px;margin-top:2px}
+.day .state{position:absolute;right:14px;top:16px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.day.done .state{color:var(--ok)}
+.day.part .state{color:var(--acc)}
+
+/* exercise accordion */
+.ex{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.ex.open{border-color:#3d4b59}
+.exh{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;width:100%;text-align:left}
+.exn{width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:var(--surf2);display:grid;place-items:center;
+  font-size:12px;font-weight:800;color:var(--dim);margin-top:2px}
+.ex.full .exn{background:var(--ok);color:#0b1416}
+.ex.partial .exn{background:var(--acc);color:#12161a}
+.exname{flex:1;font-weight:700;font-size:15px;line-height:1.25}
+.exmeta{font-size:11.5px;color:var(--dim);margin-top:3px;letter-spacing:.02em}
+.exbody{padding:0 14px 14px;display:none}
+.ex.open .exbody{display:block}
+.plan{background:var(--surf2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--dim);margin-bottom:10px}
+.plan b{color:var(--txt)}
+.tech{font-size:12.5px;color:var(--dim);white-space:pre-line;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none}
+.tech.on{display:block}
+.techbtn{font-size:11.5px;color:var(--acc);letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-top:8px}
+
+/* set card */
+.set{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px;background:#121820}
+.set.done{border-color:rgba(77,214,193,.45);background:rgba(77,214,193,.06)}
+.sethead{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
+.sn{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--acc)}
+.tgt{font-size:12px;color:var(--dim);flex:1}
+.prev{font-size:11px;color:#6f8090}
+.fields{display:flex;gap:8px}
+.field{flex:1;background:var(--surf2);border-radius:10px;padding:6px;display:flex;align-items:center;gap:2px}
+.field label{font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;width:26px;flex:0 0 26px;text-align:center}
+.field input{border:none;background:none;text-align:center;font-size:19px;font-weight:700;padding:6px 0;width:100%;border-radius:8px}
+.step{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#26313c;display:grid;place-items:center;font-size:19px;font-weight:700;color:var(--txt)}
+.step:active{background:var(--acc);color:#12161a}
+.rirrow{display:flex;align-items:center;gap:6px;margin-top:9px}
+.rirrow span{font-size:10px;color:var(--dim);letter-spacing:.1em;width:26px;flex:0 0 26px;text-align:center}
+.chip{flex:1;padding:9px 0;border-radius:9px;background:var(--surf2);text-align:center;font-size:15px;font-weight:700;color:var(--dim)}
+.chip.tgt{box-shadow:inset 0 0 0 1px rgba(245,176,46,.5)}
+.chip.on{background:var(--acc);color:#12161a}
+.chip.on.zero{background:var(--hot);color:#fff}
+.setdone{width:100%;margin-top:9px;padding:11px;border-radius:10px;background:var(--surf2);font-weight:700;
+  font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.set.done .setdone{background:rgba(77,214,193,.16);color:var(--ok)}
+.note{margin-top:4px}
+.note textarea{min-height:54px;font-size:13.5px;resize:vertical}
+
+/* questions */
+.qbox{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.qbox h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.qbox p{margin:0 0 12px;font-size:12px;color:var(--dim)}
+.q{margin-bottom:12px}
+.q .qt{font-size:13px;font-weight:600;margin-bottom:6px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;padding:10px 12px;border-radius:10px;background:var(--surf2);font-size:12.5px;color:var(--dim);border:1px solid transparent}
+.opt.on{border-color:var(--acc);color:var(--txt);background:rgba(245,176,46,.1)}
+
+/* rest timer */
+.rest{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surf);border-top:1px solid var(--line);
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px}
+.rest.on{display:flex}
+.rest .t{font-size:30px;font-weight:800;letter-spacing:.02em;min-width:96px}
+.rest .lbl{flex:1;font-size:11.5px;color:var(--dim)}
+.rest button{padding:9px 12px;border-radius:9px;background:var(--surf2);font-size:12px;font-weight:700;color:var(--dim)}
+.restbar{position:absolute;left:0;top:0;height:3px;background:var(--acc);transition:width 1s linear}
+
+.fab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
+  background:var(--acc);color:#12161a;padding:14px 18px;border-radius:14px;font-weight:800;font-size:14px;
+  letter-spacing:.04em;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--surf2);border:1px solid var(--line);
+  font-weight:700;font-size:14px;margin-bottom:9px;text-align:center}
+.btn.pri{background:var(--acc);color:#12161a;border-color:var(--acc)}
+.hint{font-size:12px;color:var(--dim);margin:6px 0 16px}
+.warn{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.4);color:#ffb4b6;font-size:12.5px;
+  padding:10px 12px;border-radius:10px;margin-bottom:12px}
+h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:22px 0 10px}
+.copyrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.copyrow .cn{flex:1;font-size:13px}
+.copyrow button{padding:9px 12px;border-radius:9px;background:var(--surf2);border:1px solid var(--line);font-size:12px;font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--ok);color:#08201d;
+  padding:11px 16px;border-radius:11px;font-weight:700;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+textarea.big{min-height:130px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <button class="iconbtn" id="back" style="display:none">‹</button>
+  <div style="flex:1">
+    <div class="sub" id="crumb">Bloque inicio</div>
+    <h1 class="disp" id="title">Registro de entrenamiento</h1>
+  </div>
+  <button class="iconbtn" id="exportBtn">↓</button>
+</div>
+
+<div class="wrap" id="app"><div class="warn" style="margin-top:20px">Cargando…<br><br>Si este mensaje no desaparece en unos segundos, el visor que estás usando no ejecuta la app. Ábrelo desde un navegador real (ver instrucciones del chat).</div></div>
+
+<div class="rest" id="rest">
+  <div class="restbar" id="restbar"></div>
+  <div class="t mono" id="restT">0:00</div>
+  <div class="lbl" id="restL">Descanso</div>
+  <button id="rest30">+30s</button>
+  <button id="restX">Listo</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+window.onerror=function(msg,src,line){
+  try{document.getElementById('app').innerHTML='<div class="warn" style="margin-top:20px"><b>Error al iniciar</b><br>'+msg+'<br>línea '+line+'</div>';}catch(e){}
+  return true;
+};
+const PROGRAM = [{"day":"PUSH","dow":"Lunes","exercises":[{"n":1,"name":"Extensión lateral de codo (cuff)","muscle":"Tríceps","imp":"Polea","rest":"3-4 min","obs":"• Intenta tocar antebrazo y bíceps en cada repetición. El ROM debe ser completo.\n• Evita ayudarte con impulsos, inercias o movimientos de muñeca para realizar más recorrido. Céntrate en la extensión del codo, si quieres puedes bloquear.\n• Busca alinear lo mejor posible la dirección de la fuerza con tu tríceps.\n• Tratadefijarelhombro,debe trabajar únicamente el codo.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":18.75,"log":{"reps":8,"rir":1,"kg":20,"note":"Sacrifique un poco la técnica en la última rep pero siento que bajar a 15 kg no llegaría a rir 2 en las reps indicadas."}},{"mn":8,"mx":10,"rir":2,"kg":18.75,"log":{"reps":8,"rir":0,"kg":20,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":19},{"mn":8,"mx":9,"rir":2,"kg":19}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":2,"name":"Empuje en máquina prono","muscle":"Pectoral","imp":"Máquina","rest":"4-6 min","obs":"• Trata de llevar los codos lo más atrás posible, sin perder la tensión en cada repetición. Es mejor si evitas que la máquina choque en los soportes de nuevo.\n• No muevas los pies del suelo ni patalees.\n• Empuja tu cuerpo contra el respaldo mientras alejas las manetas de ti.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":60,"log":{"reps":9,"rir":1,"kg":60,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":60,"log":{"reps":8,"rir":1,"kg":60,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":57.5,"log":{"reps":9,"rir":1,"kg":60,"note":null}}]},"2":{"sets":[{"mn":9,"mx":10,"rir":2,"kg":58},{"mn":8,"mx":9,"rir":2,"kg":58},{"mn":9,"mx":10,"rir":2,"kg":58}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":3,"name":"Press inclinado 30° en multipower","muscle":"Pectoral","imp":"Multipower","rest":"2-3 min","obs":"• No hagas un excesivo arco lumbar, ni despegues el glúteo del asiento.\n• Sitúa una anchura del agarre que te permita alinear verticalmente muñeca y codo en la parte baja del movimiento.\n• Toca la barra con el pecho en cada repetición, eliminando el rebote.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":1,"kg":60,"log":{"reps":8,"rir":1,"kg":60,"note":null}},{"mn":8,"mx":10,"rir":1,"kg":60,"log":{"reps":8,"rir":0,"kg":60,"note":null}},{"mn":12,"mx":14,"rir":3,"kg":45,"log":{"reps":7,"rir":0,"kg":60,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":58},{"mn":8,"mx":9,"rir":2,"kg":56},{"mn":7,"mx":8,"rir":2,"kg":56}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":4,"name":"Neutral Grip Shoulder Press Machine","muscle":"Deltoides Anterior","imp":"Máquina","rest":"2-3 min","obs":"• Piensa en acercar el antebrazo a la línea vertical de tu hombro, verticalmente. También puede ayudarte pensar en acercar tu bíceps al lateral de tu cara.\n• Evita encoger las escápulas trapecio o cuello durante el ejercicio\n• Evita movimientos inestables y descontrolados en las muñecas u hombros.\n• Saca pecho durante el movimiento y deja moverse libres tus escápulas.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":32.5,"log":{"reps":10,"rir":2,"kg":30,"note":"En máquina panatta. Peso no tan exigente por leve molestia en hombro izquierdo "}},{"mn":8,"mx":10,"rir":2,"kg":32.5,"log":{"reps":9,"rir":1,"kg":30,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":30,"log":{"reps":9,"rir":1,"kg":30,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":30},{"mn":9,"mx":10,"rir":2,"kg":29},{"mn":9,"mx":10,"rir":2,"kg":29}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":5,"name":"Cross Over","muscle":"Pectoral","imp":"Polea","rest":"2-3 min","obs":"• No te centres en “chocar o unir” las manos, si no en apretar al máximo un pectoral con el otro.\n• Piensa en juntar el bíceps al máximo a la zona lateral del pectoral.\n• Mantén los codos altos, alineando correctamente el cable de la polea con el húmero.\n• Evita balanceos con el torso, saca pecho y mantente estable.\n• Realiza un rango de movimiento lo más completo posible\n• Mantén los codos semiflexionados, ni estirados completamente ni doblados.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":37.5,"log":{"reps":13,"rir":0,"kg":36,"note":"En pec fly "}},{"mn":12,"mx":14,"rir":0,"kg":37.5,"log":{"reps":13,"rir":0,"kg":36,"note":null}}]},"2":{"sets":[{"mn":13,"mx":14,"rir":2,"kg":33},{"mn":13,"mx":14,"rir":2,"kg":33}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":6,"name":"Elevaciones laterales sentado","muscle":"Deltoides Lateral","imp":"Mancuernas","rest":"2-3 min","obs":"• Mantén los codos prácticamente estirados o semiflexionados, no los dobles.\n• Evita dirigir los codos hacia atrás a medida que subes, en todo caso hacia delante.\n• A medida que elevas las mancuernas, apunta hacia abajo con el pulgar.\n• No balancees tu cuerpo ni te impulses excesivamente.\n• Flexiona ligeramente el torso, cadera ligeramente hacia atrás.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":8.75,"log":{"reps":15,"rir":0,"kg":7.5,"note":null}},{"mn":12,"mx":14,"rir":0,"kg":8.75,"log":{"reps":14,"rir":0,"kg":7.5,"note":null}}]},"2":{"sets":[{"mn":15,"mx":16,"rir":2,"kg":7},{"mn":14,"mx":15,"rir":2,"kg":7}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":7,"name":"Extensiones de codo en polea trasnuca con cuerda","muscle":"Tríceps","imp":"Polea","rest":"2-3 min","obs":"• Intenta tocar antebrazo y bíceps en cada repetición. El ROM debe ser completo.\n• Evita ayudarte con impulsos y/o con los hombros para realizar la fase concéntrica, piensa únicamente en extender tus codos.\n• Evita centrarte en separar las cuerdas, ya que será un movimiento ineficiente que parte de la muñeca. Céntrate en extender el codo subiéndolas verticalmente.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":0,"kg":45,"log":{"reps":8,"rir":0,"kg":45,"note":null}},{"mn":8,"mx":10,"rir":0,"kg":45,"log":{"reps":8,"rir":0,"kg":40,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":42},{"mn":8,"mx":9,"rir":2,"kg":37}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}}]},{"day":"PULL","dow":"Martes","exercises":[{"n":1,"name":"Curl con barra en polea de pie","muscle":"Bíceps","imp":"Polea","rest":"3-4 min","obs":"• Céntrate en el movimiento de flexión del codo, aunque puedes añadir una ligera flexión de hombro al final del recorrido.\n• No te impulses con la cadera y espalda, mantén tu cuerpo firme y estable. Trata de mantener glúteo y abdomen activados en todas las fases.\n• Evita que tus codos se abran hacia afuera, deben moverse solo en el plano sagital.","w":{"1":{"sets":[{"mn":10,"mx":12,"rir":2,"kg":18.75,"log":{"reps":12,"rir":2,"kg":17,"note":null}},{"mn":10,"mx":12,"rir":2,"kg":18.75,"log":{"reps":12,"rir":2,"kg":17,"note":null}},{"mn":10,"mx":12,"rir":2,"kg":18.75,"log":{"reps":12,"rir":1,"kg":17,"note":null}}]},"2":{"sets":[{"mn":12,"mx":13,"rir":2,"kg":17},{"mn":12,"mx":13,"rir":2,"kg":17},{"mn":12,"mx":13,"rir":2,"kg":16}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":2,"name":"Remo con barra prono","muscle":"Dorsal","imp":"Barra","rest":"4-6 min","obs":"• Evita realizar un trampeo excesivo con el cuerpo, un ligero acompañamiento es correcto al final de la fase concéntrica pero evitando impulsos y tirones agresivos\n• Centra el movimiento en llevar tus codos hacia la cadera\n• Resiste y controla la fase excéntrica no dejes caer el peso de golpe\n• No rebotes ni choques los discos con el suelo, mantén tensión constante.\n• Utiliza straps o agarraderas para que el agarre no sea un limitante","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":1,"kg":50,"log":{"reps":8,"rir":1,"kg":50,"note":"Uso remo en T"}},{"mn":8,"mx":10,"rir":1,"kg":50,"log":{"reps":8,"rir":0,"kg":50,"note":null}},{"mn":12,"mx":14,"rir":3,"kg":37.5,"log":{"reps":10,"rir":2,"kg":40,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":48},{"mn":8,"mx":9,"rir":2,"kg":47},{"mn":10,"mx":11,"rir":2,"kg":40}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":3,"name":"Remo gironda unilateral","muscle":"Dorsal","imp":"Polea","rest":"2-3 min","obs":"• Piensa en llevar tu codo abajo y atrás, hacia tu cadera.\n• Puedes añadir un pequeño gesto de rotación interna al final pese a que no es necesario, en ocasiones puede ayudar a que sientas más el dorsal, si te cuesta.\n• Evita pegar tirones o tumbar tu cuerpo para llevar el cable hacia atrás.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":26.25,"log":{"reps":10,"rir":1,"kg":25,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":26.25,"log":{"reps":8,"rir":2,"kg":25,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":25,"log":{"reps":8,"rir":1,"kg":25,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":24},{"mn":8,"mx":9,"rir":2,"kg":25},{"mn":8,"mx":9,"rir":2,"kg":24}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":4,"name":"Pull Over en polea alta unilateral","muscle":"Dorsal","imp":"Polea","rest":"2-3 min","obs":"• Evita extender y flexionar los codos durante el ejercicio, déjalos fijos.\n• Piensa en aplastar tu dorsal ancho con tu tríceps.\n• Extiende el hombro a la vez que añades una ligera rotación e inclinación con el torso.\n• Elige la posición del torso que te sea más cómoda según la parte que quieras trabajar, el brazo se elevará más o menos en función de esta decisión.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":11.25,"log":{"reps":10,"rir":2,"kg":10.2,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":11.25,"log":{"reps":8,"rir":2,"kg":10.2,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":10,"log":{"reps":8,"rir":0,"kg":10.2,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":10},{"mn":8,"mx":9,"rir":2,"kg":10},{"mn":8,"mx":9,"rir":2,"kg":9}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":5,"name":"Contractora invertida","muscle":"Deltoides posterior","imp":"Máquina","rest":"2-3 min","obs":"• Saca las cadera hacia atrás al sentarte y busca clavarte con los pies en el suelo\n• Piensa en separar tus manos y codos “a lo ancho”, no en llevarlos hacia atrás\n• Tus manos deben estar a la misma altura o ligeramente por encima de tu hombro\n• Evita que el codo apunte al suelo. Intenta que apunten hacia afuera.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":6.25,"log":{"reps":12,"rir":0,"kg":5.7,"note":"Deltoide posterior en polea"}},{"mn":12,"mx":14,"rir":0,"kg":6.25,"log":{"reps":11,"rir":0,"kg":5.7,"note":null}}]},"2":{"sets":[{"mn":12,"mx":13,"rir":2,"kg":5},{"mn":11,"mx":12,"rir":2,"kg":5}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":6,"name":"Curl con mancuernas sentado","muscle":"Bíceps","imp":"Mancuernas","rest":"2-3 min","obs":"• Céntrate en el movimiento de flexión del codo, antebrazo a tocar bíceps.\n• No te impulses con la espalda, mantén tu cuerpo firme y abdomen activado.\n• No balancees los hombros para subir la mancuerna con inercias.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":10,"log":{"reps":12,"rir":0,"kg":10,"note":"2da serie terminé alternando brazos"}},{"mn":12,"mx":14,"rir":0,"kg":10,"log":{"reps":12,"rir":0,"kg":10,"note":null}}]},"2":{"sets":[{"mn":12,"mx":13,"rir":2,"kg":9},{"mn":12,"mx":13,"rir":2,"kg":9}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}}]},{"day":"LEGS","dow":"Miércoles","exercises":[{"n":1,"name":"Crunch en polea alta","muscle":"Abdomen","imp":"Polea","rest":"2-3 min","obs":"• Inspira durante la fase excéntrica (subida) y espira mientras contraes fuertemente el abdomen durante la concéntrica (bajada)\n• Piensa en llevar tus codos hacia tus rodillas, no en tirar de la cuerda con la mano\n• Estira por completo el abdomen, y contrae todo lo que puedas realiza un rango de movimiento (ROM) lo más completo posible sin perder tensión\n• No tengas prisa, es preferible un movimiento lento y controlado.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":47.5,"log":{"reps":10,"rir":4,"kg":40,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":47.5,"log":{"reps":9,"rir":2,"kg":50,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":52.5,"log":{"reps":9,"rir":1,"kg":50,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":43},{"mn":9,"mx":10,"rir":2,"kg":50},{"mn":9,"mx":10,"rir":2,"kg":48}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":2,"name":"Aductor en máquina V1","muscle":"Aductores","imp":"Máquina","rest":"2-3 min","obs":"• Realiza un movimiento controlado, evita chocar los apoyos de las piernas entre sí rebotando, o realizar una fase excéntrica demasiado rápida.\n• Agarra fuerte las manetas para clavarte en el asiento y tener una posición estable\n• Empuja tu cuerpo contra el asiento a la vez que juntas las rodillas\n• Busca el máximo ROM posible sin dorlor, pero con tensión.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":2,"kg":31.25,"log":{"reps":14,"rir":2,"kg":29,"note":"Smartfit"}},{"mn":12,"mx":14,"rir":2,"kg":31.25,"log":{"reps":12,"rir":2,"kg":29,"note":null}}]},"2":{"sets":[{"mn":14,"mx":15,"rir":2,"kg":29},{"mn":12,"mx":13,"rir":2,"kg":29}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":3,"name":"Sentadilla en multipower con Talon elevado","muscle":"Cuádriceps","imp":"Multipower","rest":"4-6 min","obs":"•Busca unos discos de 2,5 o taloneras para elevar levemente tus talons, dejando medio pie tocando el suelo priorizando la estabilidad. \n•Mientras empujas hacia arriba y piensa en empujar hacia delante con tus pies con la intención “tirarte” hacia atrás con la espalda durante la fase concéntrica.\n• Realiza el movimiento lo máximo posible dentro del plano sagital, lleva las rodillas lo más “hacia delante” posible. Evita que se abran o colapsen\n• Piensa en aplastar tus gemelos y tus isquiosurales, si tu movilidad te lo permite, para trabajar con flexión de rodilla completa. Sin que se despeguen los talones.\n• Busca una aprtura de piernas máximo a la anchura de tus hombros.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":1,"kg":53.75,"log":{"reps":10,"rir":1,"kg":50,"note":"Smartfit"}},{"mn":8,"mx":10,"rir":1,"kg":53.75,"log":{"reps":8,"rir":1,"kg":50,"note":null}},{"mn":12,"mx":14,"rir":3,"kg":38.75,"log":{"reps":12,"rir":2,"kg":40,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":48},{"mn":8,"mx":9,"rir":2,"kg":48},{"mn":12,"mx":13,"rir":2,"kg":40}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":4,"name":"Hiptrhust en máquina","muscle":"Glúteos","imp":"Máquina","rest":"2-3 min","obs":"• La mirada preferentemente debe ir al frente, imagina que tienes que sujetar una pelota en el pecho con tu barbilla.\n• Realiza retroversión pélvica y “squeeze” con el glúteo en la parte superior\n• Realiza una extensión completa de cadera, manteniendo la columna neutra\n• Realiza el rango de movimiento más completo que te permita la máxima, manteniendo tensión constante y realizando un movimiento controlado.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":42.5,"log":{"reps":12,"rir":2,"kg":36,"note":"Smartfit. No hacía esta máquina, por eso no calculé bien los pesos."}},{"mn":8,"mx":10,"rir":2,"kg":42.5,"log":{"reps":11,"rir":2,"kg":43,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":48.75,"log":{"reps":9,"rir":2,"kg":50,"note":null}}]},"2":{"sets":[{"mn":12,"mx":13,"rir":2,"kg":36},{"mn":11,"mx":12,"rir":2,"kg":43},{"mn":9,"mx":10,"rir":2,"kg":50}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":5,"name":"Leg Extensions","muscle":"Cuádriceps","imp":"Máquina","rest":"2-3 min","obs":"• No tengas prisa, aguanta la fase excéntrica y contrae fuerte en la concéntrica. Prueba a añadir una ligera pausa en la parte de arriba antes de descender.\n• Agárrate fuerte a las manetas para evitar desplazarte y poder aplicar más fuerza.\n• Fija tu cadera al banco, evita levantar el glúteo o despegarla.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":3,"kg":25,"log":{"reps":14,"rir":3,"kg":23,"note":"Smartfit. No conozco los pesos de este gym, por eso calculo mal."}},{"mn":8,"mx":10,"rir":0,"kg":33.75,"log":{"reps":12,"rir":0,"kg":36,"note":null}},{"mn":8,"mx":10,"rir":0,"kg":41.25,"log":{"reps":11,"rir":0,"kg":43,"note":null}}]},"2":{"sets":[{"mn":14,"mx":15,"rir":2,"kg":24},{"mn":12,"mx":13,"rir":2,"kg":33},{"mn":11,"mx":12,"rir":2,"kg":40}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":6,"name":"Leg curl sentado","muscle":"Isquiosurales","imp":"Máquina","rest":"2-3 min","obs":"• Empuja fuertemente las manetas y aplica fuerza con tu torso y cadera contra el respaldo, para que no se extienda y permanecer anclado con la cadera en flexión.\n• Piensa en llevar tus gemelos a tocar tus isquiosurales.\n• Realiza una excéntrica controlada, evita dejar que la almohadilla se vaya rápido y busca sentir bien el estiramiento sobre los isquios.\n• Mantener los tobillos en flexión activa puede ayudar generando mayor estabilidad sobre la rodilla. También evitara que se te carguen los gemelos.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":0,"kg":38.75,"log":{"reps":15,"rir":0,"kg":29,"note":null}},{"mn":8,"mx":10,"rir":0,"kg":38.75,"log":{"reps":12,"rir":0,"kg":36,"note":null}}]},"2":{"sets":[{"mn":15,"mx":16,"rir":2,"kg":26},{"mn":12,"mx":13,"rir":2,"kg":33}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":7,"name":"Gemelo en máquina sentado","muscle":"Gemelos","imp":"Máquina","rest":"2-3 min","obs":"• Elimina posibles rebotes añadiendo una pausa al final de las fases concéntricas y excéntrica.\n• Evita que el movimiento sea demasiado rápido, siente cada repetición.\n• Piensa en llevar tus rodillas lo más alto posible.","w":{"1":{"sets":[{"mn":15,"mx":17,"rir":0,"kg":22.5,"log":{"reps":17,"rir":0,"kg":20,"note":null}},{"mn":15,"mx":17,"rir":0,"kg":22.5,"log":{"reps":17,"rir":0,"kg":20,"note":null}},{"mn":15,"mx":17,"rir":0,"kg":22.5,"log":{"reps":15,"rir":0,"kg":20,"note":null}}]},"2":{"sets":[{"mn":17,"mx":18,"rir":2,"kg":18},{"mn":17,"mx":18,"rir":2,"kg":18},{"mn":15,"mx":16,"rir":2,"kg":18}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}}]},{"day":"UPPER","dow":"Viernes","exercises":[{"n":1,"name":"Fondos en paralelas para pectoral","muscle":"Pectoral","imp":"Peso Corporal","rest":"2-3 min","obs":"• No te impulses con las piernas ni te balancees\n• Mantén la retracción escapular, y no saques “chepa” durante el ejercicio.\n• Inclínate ligeramente hacia delante\n•Aplica fuerza hacia abajo y adelante, colocando la mano por detrás de la línea del hombro.","w":{"1":{"sets":[{"mn":6,"mx":8,"rir":2,"kg":92.5,"log":{"reps":13,"rir":2,"kg":70,"note":"Peso corporal"}},{"mn":6,"mx":8,"rir":2,"kg":92.5,"log":{"reps":13,"rir":1,"kg":70,"note":null}},{"mn":6,"mx":8,"rir":2,"kg":88.75,"log":{"reps":12,"rir":1,"kg":70,"note":null}}]},"2":{"sets":[{"mn":13,"mx":14,"rir":2,"kg":70},{"mn":13,"mx":14,"rir":2,"kg":67},{"mn":12,"mx":13,"rir":2,"kg":67}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":2,"name":"Press ligeramente inclinado 10° con mancuernas","muscle":"Pectoral","imp":"Mancuernas","rest":"4-6 min","obs":"• Céntrate la trayectoria del húmero al empujar hacia arriba, no en juntar las mancuernas.\n• No hagas un excesivo arco lumbar.\n• No despegues el glúteo del banco.\n• No cierres excesivamente los codos, busca una posición cómoda entre 60-90º","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":1,"kg":70,"log":{"reps":8,"rir":1,"kg":70,"note":null}},{"mn":8,"mx":10,"rir":1,"kg":70,"log":{"reps":7,"rir":0,"kg":70,"note":null}},{"mn":12,"mx":14,"rir":3,"kg":51.25,"log":{"reps":12,"rir":0,"kg":60,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":67},{"mn":7,"mx":8,"rir":2,"kg":65},{"mn":12,"mx":13,"rir":2,"kg":55}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":3,"name":"Remo con mancuerna unilateral","muscle":"Dorsal","imp":"Mancuernas","rest":"2-3 min","obs":"• Piensa en llevar tu codo a la cadera.\n• Realiza una trayectoria ligeramente angular, evita excesiva flexión de codo.\n• No “tires” de golpe ni te impulses con el cuerpo como arrancando un cortacésped, imagina que la mancuerna es un “serrucho”.\n• Busca elongar el dorsal alejando la mancuerna de ti en la fase excéntrica.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":35,"log":{"reps":8,"rir":2,"kg":35,"note":"Remo máquina hummer unilateral "}},{"mn":8,"mx":10,"rir":2,"kg":35,"log":{"reps":8,"rir":1,"kg":35,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":33.75,"log":{"reps":8,"rir":2,"kg":35,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":35},{"mn":8,"mx":9,"rir":2,"kg":34},{"mn":8,"mx":9,"rir":2,"kg":35}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":4,"name":"Jalón al pecho unilateral en pull down","muscle":"Dorsal","imp":"Polea","rest":"2-3 min","obs":"• Mantén un agarre semi-supino o neutro, no gires la mano.\n• Piensa en llevar tu codo hacia tu cadera y en pegar el tríceps a tus costillas.\n• No es necesario flexionar el hombro hasta arriba, descolgando la escápula. Sube hasta unos 120-130º de flexión de hombro o hasta que el bíceps esté a la altura de tu cara.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":30,"log":{"reps":12,"rir":0,"kg":30,"note":"En máquina Panatta. Sin straps."}},{"mn":12,"mx":14,"rir":0,"kg":30,"log":{"reps":11,"rir":0,"kg":30,"note":null}}]},"2":{"sets":[{"mn":12,"mx":13,"rir":2,"kg":28},{"mn":11,"mx":12,"rir":2,"kg":28}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":5,"name":"Pec Fly","muscle":"Pectoral","imp":"Máquina","rest":"2-3 min","obs":"• La articulación del codo permanece fija, un error común es flexionar el bíceps en la fase concéntrica y extenderlos quitando tensión al pectoral en la excéntrica.\n• Realiza el gesto de abrazo centrándote en la parte alta del brazo (bíceps).\n• Lleva los codos lo más atrás posible, ampliando el ROM activo lo máximo.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":37.5,"log":{"reps":13,"rir":0,"kg":36,"note":"Máquina del medio"}},{"mn":12,"mx":14,"rir":0,"kg":37.5,"log":{"reps":12,"rir":0,"kg":36,"note":null}}]},"2":{"sets":[{"mn":13,"mx":14,"rir":2,"kg":33},{"mn":12,"mx":13,"rir":2,"kg":33}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":6,"name":"Dominadas neutras","muscle":"Dorsal","imp":"Peso Corporal","rest":"2-3 min","obs":"• Realiza puramente el movimiento en el plano sagital, llevando el codo abajo y atrás.\n• Evita kiping, impulsos e inercias con tu cuerpo a la hora de realizar el movimiento.\n• Extiende los codos por completo en cada repetición, controlando la fase excéntrica, pero evita hacer “dead hang”, mantén la tensión.\n• No cierres el agarre en exceso, utiliza aproximadamente la misma anchura que tus hombros (biacromial).","w":{"1":{"sets":[{"mn":6,"mx":8,"rir":2,"kg":75,"log":{"reps":8,"rir":2,"kg":70,"note":"Peso corporal"}},{"mn":6,"mx":8,"rir":2,"kg":75,"log":{"reps":7,"rir":1,"kg":70,"note":null}},{"mn":6,"mx":8,"rir":2,"kg":70,"log":{"reps":null,"rir":null,"kg":70,"note":null}}]},"2":{"sets":[{"mn":8,"mx":9,"rir":2,"kg":70},{"mn":7,"mx":8,"rir":2,"kg":68},{"mn":null,"mx":1,"rir":null,"kg":null}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}}]},{"day":"ARMS","dow":"Sábado","exercises":[{"n":1,"name":"Crunch abdominal","muscle":"Abdomen","imp":"Peso Corporal","rest":"2-3 min","obs":"• No tengas prisa, es preferible un movimiento lento y controlado\n• Piensa en despegar tus escápulas por completo del suelo, no es necesario incorporarte o sentarte por completo. Dirige los codos hacia las rodillas.\n• Expulsa el aire al contraer el abdomen para apretarlo más aún.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":2,"kg":76.25,"log":{"reps":14,"rir":2,"kg":70,"note":"Peso corporal "}},{"mn":12,"mx":14,"rir":2,"kg":76.25,"log":{"reps":14,"rir":2,"kg":70,"note":null}},{"mn":12,"mx":14,"rir":2,"kg":76.25,"log":{"reps":14,"rir":2,"kg":70,"note":null}}]},"2":{"sets":[{"mn":14,"mx":15,"rir":2,"kg":70},{"mn":14,"mx":15,"rir":2,"kg":70},{"mn":14,"mx":15,"rir":2,"kg":70}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":2,"name":"High incline multipower shoulder press","muscle":"Deltoides Anterior","imp":"Multipower","rest":"2-3 min","obs":"• Busca alineación antebrazo y muñeca, formando un ángulo de 90º con el suelo.\n• Céntrate en aplicar fuerza verticalmente, lleva la barra “al techo”.\n• Piensa en acercar el antebrazo a la línea vertical de tu hombro, verticalmente.\n• Saca pecho durante el movimiento y clávate bien estable contra el banco.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":1,"kg":42.5,"log":{"reps":10,"rir":1,"kg":40,"note":"No subí peso porque vengo con leve molestia en hombro izquierdo "}},{"mn":8,"mx":10,"rir":1,"kg":42.5,"log":{"reps":9,"rir":1,"kg":40,"note":null}},{"mn":12,"mx":14,"rir":3,"kg":32.5,"log":{"reps":12,"rir":2,"kg":30,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":38},{"mn":9,"mx":10,"rir":2,"kg":39},{"mn":12,"mx":13,"rir":2,"kg":30}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":3,"name":"Elevaciones laterales por detrás del cuerpo (cable altura de la cadera)","muscle":"Deltoides Lateral","imp":"Polea","rest":"2-3 min","obs":"","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":11.25,"log":{"reps":14,"rir":1,"kg":10,"note":null}},{"mn":12,"mx":14,"rir":0,"kg":11.25,"log":{"reps":12,"rir":0,"kg":10,"note":null}},{"mn":12,"mx":14,"rir":0,"kg":10,"log":{"reps":12,"rir":0,"kg":10,"note":null}}]},"2":{"sets":[{"mn":14,"mx":15,"rir":2,"kg":10},{"mn":12,"mx":13,"rir":2,"kg":9},{"mn":12,"mx":13,"rir":2,"kg":9}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":4,"name":"Curl con barra de pie","muscle":"Bíceps","imp":"Barra","rest":"2-3 min","obs":"• Céntrate en el movimiento de flexión del codo\n• No te impulses con la cadera y espalda, mantén tu cuerpo firme y estable.\n• No te centres en llevar la barra lo más alto posible, podrías flexionar el hombro en exceso, si no en intentar tocar el antebrazo y el bíceps.\n• Controla la fase excéntrica, no dejes caer la barra demasiado rápido.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":27.5,"log":{"reps":10,"rir":2,"kg":25,"note":"Me cansa/molesta los hombros en las ultimas repeticiones."}},{"mn":8,"mx":10,"rir":2,"kg":27.5,"log":{"reps":10,"rir":1,"kg":25,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":26.25,"log":{"reps":10,"rir":2,"kg":25,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":25},{"mn":10,"mx":11,"rir":2,"kg":24},{"mn":10,"mx":11,"rir":2,"kg":25}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":5,"name":"Press francés con mancuernas tumbado","muscle":"Tríceps","imp":"Mancuernas","rest":"2-3 min","obs":"• Busca aplastar tu bíceps contra tu antebrazo en cada repetición.\n• No es necesario bloquear del todo los codos, puedes mantener la tensión.\n• Controla la alineación de tus codos, que no se abran en exceso.","w":{"1":{"sets":[{"mn":8,"mx":10,"rir":2,"kg":15,"log":{"reps":13,"rir":1,"kg":12.5,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":15,"log":{"reps":8,"rir":1,"kg":15,"note":null}},{"mn":8,"mx":10,"rir":2,"kg":15,"log":{"reps":6,"rir":0,"kg":15,"note":null}}]},"2":{"sets":[{"mn":13,"mx":14,"rir":2,"kg":12},{"mn":8,"mx":9,"rir":2,"kg":14},{"mn":6,"mx":7,"rir":2,"kg":14}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":6,"name":"Curl martillo en polea baja","muscle":"Bíceps","imp":"Polea","rest":"2-3 min","obs":"• Céntrate en el movimiento de flexión del codo, busca chocar antebrazo y bíceps.\n• No te impulses con la cadera ni espalda, mantén tu cuerpo firme y estable.\n• No rotes las muñecas durante el movimiento, mantenlas neutras.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":27.5,"log":{"reps":14,"rir":0,"kg":25,"note":null}},{"mn":12,"mx":14,"rir":0,"kg":27.5,"log":{"reps":14,"rir":0,"kg":25,"note":null}}]},"2":{"sets":[{"mn":14,"mx":15,"rir":2,"kg":23},{"mn":14,"mx":15,"rir":2,"kg":23}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}},{"n":7,"name":"Extensiones de codo cruzadas o en X","muscle":"Tríceps","imp":"Polea","rest":"2-3 min","obs":"• Intenta tocar antebrazo y bíceps en cada repetición. El ROM debe ser completo.\n• Evita ayudarte con impulsos, inercias o movimientos de muñeca para realizar más recorrido. Céntrate en la extensión del codo, si quieres puedes bloquear.\n• Busca alinear lo mejor posible la dirección de la fuerza con tu tríceps.","w":{"1":{"sets":[{"mn":12,"mx":14,"rir":0,"kg":13.75,"log":{"reps":10,"rir":0,"kg":15,"note":"Hice de forma unilateral"}},{"mn":12,"mx":14,"rir":0,"kg":13.75,"log":{"reps":12,"rir":0,"kg":10,"note":null}}]},"2":{"sets":[{"mn":10,"mx":11,"rir":2,"kg":14},{"mn":12,"mx":13,"rir":2,"kg":9}]},"3":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]},"4":{"sets":[{"mn":null,"mx":1,"rir":null,"kg":null},{"mn":null,"mx":1,"rir":null,"kg":null}]}}}]}];
+const DAYNAMES = {PUSH:'Push',PULL:'Pull',LEGS:'Legs',UPPER:'Upper',ARMS:'Arms'};
+const PRE_Q = [
+ {t:'¿Cómo estuvo la calidad de tu descanso/sueño anoche?',o:[
+   ['Fatal (Insomnio / Menos de 5 horas / Muy fragmentado).',1],
+   ['Regular (Dormí pero me desperté cansado / Sueño ligero).',2],
+   ['Excelente (Profundo / Reparador / Más de 7-8 horas).',3]]},
+ {t:'¿Cuál es tu nivel de energía y foco mental antes de empezar?',o:[
+   ['Agotado (Sin motivación / Fatiga mental alta / Estrés elevado).',1],
+   ['Normal (Energía justa para cumplir con la sesión).',2],
+   ['Full (Motivado / Enfoque máximo / Listo para romper marcas).',3]]},
+ {t:'¿Cómo sientes los músculos que te toca entrenar hoy?',o:[
+   ['Muy cargado (Agujetas limitantes que interfieren con el movimiento).',1],
+   ['Molestia leve (Ligera rigidez pero permite entrenar).',2],
+   ['Como nuevo (Cero agujetas / Completamente recuperado).',3]]}
+];
+const POST_Q = [
+ {t:'¿Sentiste alguna molestia o dolor articular/tendinoso?',o:[
+   ['Sí, dolor limitante (Molestia fuerte).',1],
+   ['Algo de molestia leve / Rigidez.',2],
+   ['Cero dolor / Articulaciones perfectas.',3]]},
+ {t:'¿Qué tal sentiste el músculo objetivo durante el ejercicio?',o:[
+   ['Pobre: Sentí más otros músculos o el estímulo fue muy difuso.',1],
+   ['Normal: Sentí el músculo trabajar bien.',2],
+   ['Perfecto: Tensión localizada máxima y gran congestión en el músculo.',3]]},
+ {t:'¿Cómo estuvo tu rendimiento hoy respecto a lo que tocaba?',o:[
+   ['Rendí menos de lo esperado (Perdí repes/fuerza).',1],
+   ['Igual a lo esperado (Mantuve o consolidé marcas).',2],
+   ['Superé marcas (Metí más repes o más peso).',3]]}
+];
+
+/* ---------- almacenamiento ---------- */
+const KEY='bloqueInicio.v1';
+let canPersist=true, mem=null;
+function load(){
+  try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}
+  catch(e){canPersist=false;return mem}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));mem=S}
+  catch(e){canPersist=false;mem=S}
+}
+let S=load();
+if(!S){
+  S={week:2,sessions:{},plan:null};
+  // semilla: la semana 1 ya está registrada en la planilla
+  PROGRAM.forEach(d=>{
+    const ses={pre:[null,null,null],post:[null,null,null],ex:{},date:'semana 1 (desde la planilla)',seed:true};
+    let any=false;
+    d.exercises.forEach(e=>{
+      const w=e.w['1']; if(!w) return;
+      const sets=w.sets.map(s=>({reps:s.log&&s.log.reps!=null?s.log.reps:null,
+                                 rir:s.log&&s.log.rir!=null?s.log.rir:null,
+                                 kg:s.log&&s.log.kg!=null?s.log.kg:null,
+                                 done:!!(s.log&&s.log.reps!=null)}));
+      if(sets.some(x=>x.done)) any=true;
+      const notes=w.sets.map(s=>s.log&&s.log.note).filter(Boolean).join(' ');
+      ses.ex[e.n]={sets:sets,note:notes||''};
+    });
+    if(any) S.sessions['1|'+d.day]=ses;
+  });
+  save();
+}
+const prog = ()=> S.plan || PROGRAM;
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+function nf(v){ if(v==null||v==='')return '—'; const n=Math.round(v*100)/100; return String(n).replace('.',','); }
+function dayOf(code){ return prog().find(d=>d.day===code); }
+function sesKey(w,day){ return w+'|'+day; }
+function getSes(w,day,create){
+  const k=sesKey(w,day);
+  if(!S.sessions[k]&&create) S.sessions[k]={pre:[null,null,null],post:[null,null,null],ex:{},date:new Date().toISOString().slice(0,10)};
+  return S.sessions[k];
+}
+function targets(ex,w){
+  const t=ex.w[String(w)];
+  if(t&&t.sets&&t.sets.some(s=>s.kg!=null||s.mn!=null)) return t.sets;
+  const f=ex.w['2']&&ex.w['2'].sets.length?ex.w['2'].sets:(ex.w['1']?ex.w['1'].sets:[]);
+  return f.map(s=>({mn:null,mx:null,rir:null,kg:null}));
+}
+function lastLog(day,exN,w){
+  for(let k=w-1;k>=1;k--){
+    const s=S.sessions[sesKey(k,day)];
+    if(s&&s.ex[exN]&&s.ex[exN].sets.some(x=>x.done)) return {w:k,sets:s.ex[exN].sets};
+  }
+  return null;
+}
+function exState(day,exN,w,nsets){
+  const s=S.sessions[sesKey(w,day)];
+  if(!s||!s.ex[exN])return 'none';
+  const d=s.ex[exN].sets.filter(x=>x.done).length;
+  return d===0?'none':(d>=nsets?'full':'partial');
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1600);}
+function copy(txt){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity=0;
+  document.body.appendChild(ta);ta.select();
+  let ok=false; try{ok=document.execCommand('copy')}catch(e){}
+  document.body.removeChild(ta);
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'));return;}
+  toast(ok?'Copiado':'No se pudo copiar');
+}
+
+/* ---------- temporizador de descanso ---------- */
+let RT=null;
+function beep(){
+  try{const c=new (window.AudioContext||window.webkitAudioContext)();
+    const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);
+    o.frequency.value=880;g.gain.setValueAtTime(.001,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.3,c.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.7);
+    o.start();o.stop(c.currentTime+.75);}catch(e){}
+}
+function startRest(sec,label){
+  clearInterval(RT); const total=sec; let left=sec;
+  $('#rest').classList.add('on'); $('#restL').textContent=label;
+  const tick=()=>{
+    const m=Math.floor(Math.abs(left)/60), s=Math.abs(left)%60;
+    $('#restT').textContent=(left<0?'-':'')+m+':'+String(s).padStart(2,'0');
+    $('#restbar').style.width=Math.max(0,Math.min(100,left/total*100))+'%';
+    if(left===0)beep();
+    left--;
+  };
+  tick(); RT=setInterval(tick,1000);
+  $('#rest30').onclick=()=>{left+=30;tick()};
+  $('#restX').onclick=stopRest;
+}
+function stopRest(){clearInterval(RT);$('#rest').classList.remove('on');}
+function restSeconds(txt){
+  if(!txt)return 150;
+  const m=String(txt).match(/(\d+)/);
+  return m?parseInt(m[1],10)*60:150;
+}
+
+/* ---------- vistas ---------- */
+let view={name:'home',day:null,open:null};
+function render(){
+  if(view.name==='home')renderHome();
+  else if(view.name==='session')renderSession();
+  else renderExport();
+  $('#back').style.display = view.name==='home'?'none':'grid';
+}
+$('#back').onclick=()=>{view={name:'home',day:null,open:null};stopRest();render();window.scrollTo(0,0)};
+$('#exportBtn').onclick=()=>{view={name:'export',day:view.day,open:null};render();window.scrollTo(0,0)};
+
+function renderHome(){
+  $('#crumb').textContent='Bloque inicio · Mes 1';
+  $('#title').textContent='Semana '+S.week;
+  let h='';
+  if(!canPersist) h+='<div class="warn">Este navegador no está guardando los datos en el teléfono (modo vista previa). Descarga el archivo y ábrelo desde tu teléfono para que quede guardado.</div>';
+  h+='<div class="weeks">'+[1,2,3,4].map(w=>`<button data-w="${w}" class="${w===S.week?'on':''}">S${w}</button>`).join('')+'</div>';
+  prog().forEach(d=>{
+    const ses=S.sessions[sesKey(S.week,d.day)];
+    let done=0,tot=0;
+    d.exercises.forEach(e=>{ const n=targets(e,S.week).length; tot+=n;
+      if(ses&&ses.ex[e.n])done+=ses.ex[e.n].sets.filter(x=>x.done).length; });
+    const cls=done===0?'':(done>=tot?'done':'part');
+    const st=done===0?'Pendiente':(done>=tot?'Completo':done+'/'+tot+' series');
+    h+=`<button class="day ${cls}" data-day="${d.day}"><div class="bar"></div>
+      <div class="name disp">${d.day}</div>
+      <div class="meta">${d.dow} · ${d.exercises.length} ejercicios · ${tot} series</div>
+      <div class="state">${st}</div></button>`;
+  });
+  h+='<h2 class="sec">Datos</h2><button class="btn" id="goExport">Exportar / pasar a la planilla</button>';
+  $('#app').innerHTML=h;
+  document.querySelectorAll('.weeks button').forEach(b=>b.onclick=()=>{S.week=+b.dataset.w;save();render()});
+  document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{view={name:'session',day:b.dataset.day,open:null};render();window.scrollTo(0,0)});
+  $('#goExport').onclick=$('#exportBtn').onclick;
+}
+
+function renderSession(){
+  const d=dayOf(view.day), w=S.week;
+  const ses=getSes(w,view.day,true);
+  $('#crumb').textContent='Semana '+w+' · '+d.dow;
+  $('#title').textContent=d.day;
+  let h='';
+  // preguntas previas
+  h+=`<div class="qbox"><h3>Antes de entrenar</h3><p>Sirve para autorregular RIR y cargas de hoy.</p>`;
+  PRE_Q.forEach((q,i)=>{
+    h+=`<div class="q"><div class="qt">${i+1}. ${q.t}</div><div class="opts">`;
+    q.o.forEach((o,j)=>{h+=`<button class="opt ${ses.pre[i]===j?'on':''}" data-pre="${i}" data-j="${j}">${o[0]}</button>`});
+    h+='</div></div>';
+  });
+  h+='</div>';
+
+  d.exercises.forEach(e=>{
+    const tg=targets(e,w);
+    if(!ses.ex[e.n])ses.ex[e.n]={sets:tg.map(()=>({reps:null,rir:null,kg:null,done:false})),note:''};
+    while(ses.ex[e.n].sets.length<tg.length)ses.ex[e.n].sets.push({reps:null,rir:null,kg:null,done:false});
+    const log=ses.ex[e.n], st=exState(view.day,e.n,w,tg.length);
+    const prev=lastLog(view.day,e.n,w);
+    const open=view.open===e.n;
+    const rmin=tg[0]?tg[0].mn:null, rmax=tg[0]?tg[0].mx:null;
+    h+=`<div class="ex ${open?'open':''} ${st}">
+      <button class="exh" data-ex="${e.n}">
+        <div class="exn">${st==='full'?'✓':e.n}</div>
+        <div style="flex:1">
+          <div class="exname">${e.name}</div>
+          <div class="exmeta">${e.muscle||''} · ${e.imp||''} · ${tg.length} series${rmin?' · '+rmin+'-'+rmax+' reps':''}</div>
+        </div>
+      </button>
+      <div class="exbody">`;
+    h+=`<div class="plan">Descanso <b>${e.rest||'2-3 min'}</b>${e.obs?`<div class="techbtn" data-tech="${e.n}">Ver técnica</div><div class="tech" id="tech${e.n}">${(e.obs||'').replace(/</g,'&lt;')}</div>`:''}</div>`;
+    tg.forEach((t,i)=>{
+      const s=log.sets[i];
+      const pv=prev&&prev.sets[i]&&prev.sets[i].done?`S${prev.w}: ${nf(prev.sets[i].reps)}×${nf(prev.sets[i].kg)}kg RIR${nf(prev.sets[i].rir)}`:'';
+      const tgt=t.mn!=null?`${t.mn}-${t.mx} reps · RIR ${t.rir!=null?t.rir:'—'} · ${nf(t.kg)} kg`:'sin objetivo cargado';
+      h+=`<div class="set ${s.done?'done':''}" data-ex="${e.n}" data-i="${i}">
+        <div class="sethead"><span class="sn">SERIE ${i+1}</span><span class="tgt">${tgt}</span></div>
+        ${pv?`<div class="prev" style="margin:-4px 0 8px">↺ ${pv}</div>`:''}
+        <div class="fields">
+          <div class="field"><label>kg</label><button class="step" data-act="kg-">−</button>
+            <input inputmode="decimal" data-f="kg" value="${s.kg!=null?s.kg:''}" placeholder="${t.kg!=null?nf(t.kg):'—'}">
+            <button class="step" data-act="kg+">+</button></div>
+          <div class="field"><label>reps</label><button class="step" data-act="reps-">−</button>
+            <input inputmode="numeric" data-f="reps" value="${s.reps!=null?s.reps:''}" placeholder="${t.mn!=null?t.mn:'—'}">
+            <button class="step" data-act="reps+">+</button></div>
+        </div>
+        <div class="rirrow"><span>RIR</span>
+          ${[0,1,2,3,4].map(r=>`<button class="chip ${s.rir===r?'on':''} ${r===0?'zero':''} ${t.rir===r?'tgt':''}" data-rir="${r}">${r}</button>`).join('')}
+        </div>
+        <button class="setdone">${s.done?'✓ Serie registrada':'Marcar serie y descansar'}</button>
+      </div>`;
+    });
+    h+=`<div class="note"><textarea data-note="${e.n}" placeholder="Nota adicional (máquina usada, sensaciones, ajustes…)">${log.note||''}</textarea></div>`;
+    h+='</div></div>';
+  });
+
+  // preguntas post
+  h+=`<div class="qbox"><h3>Al terminar</h3><p>Rellénalo al finalizar la sesión: alimenta la programación de la próxima semana.</p>`;
+  POST_Q.forEach((q,i)=>{
+    h+=`<div class="q"><div class="qt">${i+1}. ${q.t}</div><div class="opts">`;
+    q.o.forEach((o,j)=>{h+=`<button class="opt ${ses.post[i]===j?'on':''}" data-post="${i}" data-j="${j}">${o[0]}</button>`});
+    h+='</div></div>';
+  });
+  h+='</div>';
+  h+='<button class="btn pri" id="finish">Copiar sesión para la planilla</button>';
+  $('#app').innerHTML=h;
+  bindSession(d,ses);
+}
+
+function bindSession(d,ses){
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{ses.pre[+b.dataset.pre]=+b.dataset.j;save();renderSession()});
+  document.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>{ses.post[+b.dataset.post]=+b.dataset.j;save();renderSession()});
+  document.querySelectorAll('.exh').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.ex; view.open=view.open===n?null:n; renderSession();
+    if(view.open===n){const el=document.querySelector(`.exh[data-ex="${n}"]`);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),30);}
+  });
+  document.querySelectorAll('[data-tech]').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#tech'+b.dataset.tech).classList.toggle('on')});
+  document.querySelectorAll('[data-note]').forEach(t=>t.onchange=()=>{ses.ex[t.dataset.note].note=t.value;save()});
+
+  document.querySelectorAll('.set').forEach(card=>{
+    const n=+card.dataset.ex, i=+card.dataset.i, s=ses.ex[n].sets[i];
+    const ex=dayOf(view.day).exercises.find(x=>x.n===n);
+    const t=targets(ex,S.week)[i]||{};
+    const inp=f=>card.querySelector(`input[data-f="${f}"]`);
+    const setv=(f,v)=>{s[f]=v;inp(f).value=v==null?'':v;save()};
+    card.querySelectorAll('input').forEach(el=>el.oninput=()=>{
+      const f=el.dataset.f, v=el.value.replace(',','.');
+      s[f]= v===''?null:(f==='reps'?parseInt(v,10):parseFloat(v)); save();
+    });
+    card.querySelectorAll('.step').forEach(b=>b.onclick=()=>{
+      const a=b.dataset.act, f=a.slice(0,-1), d2=a.endsWith('+')?1:-1;
+      let base=s[f];
+      if(base==null) base=(f==='kg'?(t.kg!=null?Math.round(t.kg*2)/2:0):(t.mn!=null?t.mn:8));
+      else base=base+(f==='kg'?2.5*d2:1*d2);
+      if(f==='kg'&&base<0)base=0; if(f==='reps'&&base<0)base=0;
+      setv(f,Math.round(base*100)/100);
+    });
+    card.querySelectorAll('[data-rir]').forEach(b=>b.onclick=()=>{
+      s.rir=(s.rir===+b.dataset.rir)?null:+b.dataset.rir;save();renderSession();
+    });
+    card.querySelector('.setdone').onclick=()=>{
+      if(!s.done){
+        if(s.kg==null&&t.kg!=null)s.kg=Math.round(t.kg*2)/2;
+        if(s.reps==null&&t.mn!=null)s.reps=t.mn;
+        if(s.rir==null&&t.rir!=null)s.rir=t.rir;
+        s.done=true; save();
+        const secs=restSeconds(ex.rest);
+        startRest(secs, ex.name+' · serie '+(i+1)+' lista');
+      }else{s.done=false;save()}
+      renderSession();
+    };
+  });
+  $('#finish').onclick=()=>{view={name:'export',day:view.day,open:null};render();window.scrollTo(0,0)};
+}
+
+/* ---------- exportar ---------- */
+function tsvExercise(day,w,exN){
+  const ses=S.sessions[sesKey(w,day)];
+  const ex=dayOf(day).exercises.find(e=>e.n===exN);
+  const n=targets(ex,w).length;
+  const rows=[];
+  for(let i=0;i<n;i++){
+    const s=ses&&ses.ex[exN]?ses.ex[exN].sets[i]:null;
+    rows.push([s&&s.reps!=null?s.reps:'',s&&s.rir!=null?s.rir:'',s&&s.kg!=null?String(s.kg).replace('.',','):''].join('\t'));
+  }
+  return rows.join('\n');
+}
+function sessionText(day,w){
+  const d=dayOf(day), ses=S.sessions[sesKey(w,day)];
+  let out='== '+d.day+' · Semana '+w+' =='+'\n';
+  if(!ses)return out+'Sin registros.';
+  PRE_Q.forEach((q,i)=>{if(ses.pre[i]!=null)out+='Previa '+(i+1)+': '+q.o[ses.pre[i]][0]+'\n'});
+  d.exercises.forEach(e=>{
+    const l=ses.ex[e.n];if(!l)return;
+    out+='\n'+e.n+'. '+e.name+'\n';
+    l.sets.forEach((s,i)=>{if(s.reps==null&&s.kg==null)return;
+      out+='   S'+(i+1)+': '+nf(s.reps)+' reps · RIR '+nf(s.rir)+' · '+nf(s.kg)+' kg\n'});
+    if(l.note)out+='   Nota: '+l.note+'\n';
+  });
+  out+='\n';
+  POST_Q.forEach((q,i)=>{if(ses.post[i]!=null)out+='Post '+(i+1)+': '+q.o[ses.post[i]][0]+'\n'});
+  return out;
+}
+function renderExport(){
+  $('#crumb').textContent='Pasar a la planilla';
+  $('#title').textContent='Exportar';
+  const w=S.week;
+  let h='<div class="hint">Para cada ejercicio, copia el bloque y pégalo en la planilla sobre la celda <b>Reps</b> de la serie 1 (columnas Reps · Rir · kg de esa semana).</div>';
+  h+='<div class="weeks">'+[1,2,3,4].map(x=>`<button data-w="${x}" class="${x===w?'on':''}">S${x}</button>`).join('')+'</div>';
+  prog().forEach(d=>{
+    const ses=S.sessions[sesKey(w,d.day)];
+    if(!ses)return;
+    const any=Object.values(ses.ex||{}).some(e=>e.sets.some(s=>s.done));
+    if(!any)return;
+    h+='<h2 class="sec">'+d.day+' · '+d.dow+'</h2>';
+    d.exercises.forEach(e=>{
+      const l=ses.ex[e.n];if(!l||!l.sets.some(s=>s.done))return;
+      h+=`<div class="copyrow"><div class="cn">${e.n}. ${e.name}</div>
+        <button data-cp="${d.day}|${e.n}">Copiar</button></div>`;
+    });
+    h+=`<button class="btn" data-txt="${d.day}">Copiar resumen en texto</button>`;
+  });
+  h+='<h2 class="sec">Respaldo</h2>';
+  h+='<button class="btn pri" id="dl">Descargar respaldo (.json)</button>';
+  h+='<button class="btn" id="cpall">Copiar todos los datos (JSON)</button>';
+  h+='<div class="hint">Guarda el respaldo cada tanto. Si cambias de teléfono o borras el navegador, se recupera desde aquí.</div>';
+  h+='<h2 class="sec">Actualizar plan</h2>';
+  h+='<textarea class="big" id="imp" placeholder="Pega aquí el bloque de plan de la semana siguiente (o un respaldo completo) y presiona Cargar."></textarea>';
+  h+='<button class="btn" id="doimp" style="margin-top:8px">Cargar</button>';
+  $('#app').innerHTML=h;
+  document.querySelectorAll('.weeks button').forEach(b=>b.onclick=()=>{S.week=+b.dataset.w;save();renderExport()});
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{
+    const [day,n]=b.dataset.cp.split('|');copy(tsvExercise(day,w,+n));
+  });
+  document.querySelectorAll('[data-txt]').forEach(b=>b.onclick=()=>copy(sessionText(b.dataset.txt,w)));
+  $('#cpall').onclick=()=>copy(JSON.stringify(S));
+  $('#dl').onclick=()=>{
+    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='registro-gym-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+  };
+  $('#doimp').onclick=()=>{
+    try{
+      const o=JSON.parse($('#imp').value);
+      if(Array.isArray(o)){S.plan=o;save();toast('Plan actualizado');}
+      else if(o.sessions){S=o;save();toast('Respaldo restaurado');}
+      else{toast('Formato no reconocido');return}
+      render();
+    }catch(e){toast('No se pudo leer el texto')}
+  };
+}
+
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+try{ render(); }catch(e){
+  document.getElementById('app').innerHTML='<div class="warn" style="margin-top:20px"><b>Error al dibujar</b><br>'+(e&&e.message?e.message:e)+'</div>';
+}
+</script>
+</body>
+</html>
