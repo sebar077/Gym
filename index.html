@@ -279,20 +279,28 @@ function beep(){
     o.start();o.stop(c.currentTime+.75);}catch(e){}
 }
 function startRest(sec,label){
-  clearInterval(RT); const total=sec; let left=sec;
-  $('#rest').classList.add('on'); $('#restL').textContent=label;
-  const tick=()=>{
-    const m=Math.floor(Math.abs(left)/60), s=Math.abs(left)%60;
-    $('#restT').textContent=(left<0?'-':'')+m+':'+String(s).padStart(2,'0');
-    $('#restbar').style.width=Math.max(0,Math.min(100,left/total*100))+'%';
-    if(left===0)beep();
-    left--;
-  };
-  tick(); RT=setInterval(tick,1000);
-  $('#rest30').onclick=()=>{left+=30;tick()};
-  $('#restX').onclick=stopRest;
+  S.timer={endAt:Date.now()+sec*1000,total:sec,label:label,beeped:false};
+  save(); runTimer();
 }
-function stopRest(){clearInterval(RT);$('#rest').classList.remove('on');}
+function runTimer(){
+  clearInterval(RT);
+  if(!S.timer){ $('#rest').classList.remove('on'); return; }
+  $('#rest').classList.add('on');
+  tickTimer();
+  RT=setInterval(tickTimer,1000);
+}
+function tickTimer(){
+  if(!S.timer){ stopRest(); return; }
+  const left=Math.round((S.timer.endAt-Date.now())/1000);
+  const m=Math.floor(Math.abs(left)/60), s=Math.abs(left)%60;
+  $('#restT').textContent=(left<0?'-':'')+m+':'+String(s).padStart(2,'0');
+  const tot=S.timer.total>0?S.timer.total:1;
+  $('#restbar').style.width=Math.max(0,Math.min(100,left/tot*100))+'%';
+  $('#restL').textContent = left>0 ? S.timer.label : 'Descanso cumplido';
+  if(left<=0 && !S.timer.beeped){ S.timer.beeped=true; save(); if(!document.hidden) beep(); }
+  if(left<-900) stopRest();
+}
+function stopRest(){ clearInterval(RT); S.timer=null; save(); $('#rest').classList.remove('on'); }
 function restSeconds(txt){
   if(!txt)return 150;
   const m=String(txt).match(/(\d+)/);
@@ -529,6 +537,13 @@ function renderExport(){
     }catch(e){toast('No se pudo leer el texto')}
   };
 }
+
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) runTimer(); });
+window.addEventListener('focus',function(){ runTimer(); });
+window.addEventListener('pageshow',function(){ runTimer(); });
+$('#rest30').onclick=function(){ if(!S.timer)return; S.timer.endAt+=30000; S.timer.total+=30; S.timer.beeped=false; save(); tickTimer(); };
+$('#restX').onclick=stopRest;
+if(S.timer) runTimer();
 
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.register('sw.js').catch(function(){});

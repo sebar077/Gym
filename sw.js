@@ -1,4 +1,4 @@
-const CACHE='gym-v1';
+const CACHE='gym-v2';
 const FILES=['./','./index.html','./icon.png'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
@@ -10,6 +10,17 @@ self.addEventListener('activate',e=>{
 });
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
+  const isDoc = e.request.mode==='navigate' || e.request.destination==='document';
+  if(isDoc){
+    e.respondWith(
+      fetch(e.request).then(res=>{
+        const copy=res.clone();
+        caches.open(CACHE).then(c=>c.put('./index.html',copy)).catch(()=>{});
+        return res;
+      }).catch(()=>caches.match('./index.html').then(h=>h||caches.match('./')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(hit=>hit || fetch(e.request).then(res=>{
       const copy=res.clone();
