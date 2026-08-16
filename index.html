@@ -165,6 +165,14 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 .pbar em{position:absolute;top:-14px;left:0;right:0;text-align:center;font-size:9px;font-style:normal;color:var(--dim)}
 .pbar u{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font-size:9px;text-decoration:none;color:#5d6b78}
 .pwrap{margin-bottom:22px}
+select.sel{background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;margin-bottom:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.verdict{font-size:11.5px;font-weight:700;letter-spacing:.02em;margin-top:7px}
+.verdict.good{color:var(--ok)} .verdict.warn{color:var(--acc)} .verdict.bad{color:#ff8b8e}
+.rirline{display:flex;gap:5px;margin-top:17px}
+.rirline div{flex:1;text-align:center;font-size:9.5px;color:#5d6b78}
+.rirline div b{color:var(--dim);font-weight:700}
 .empty{background:var(--surf);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;
   font-size:13px;color:var(--dim);margin-bottom:12px}
 textarea.big{min-height:130px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -577,6 +585,73 @@ function bars(vals,fmt){
   });
   return h+'</div>';
 }
+const WCOL=['#5B8DEF','#4DD6C1','#F5B02E','#E5484D'];
+function doneSets(w,day,exN){
+  const s=S.sessions[sesKey(w,day)];
+  if(!s||!s.ex[exN])return [];
+  return s.ex[exN].sets.filter(t=>t.done&&t.reps);
+}
+function seriesPorMusculo(w){
+  const m={};
+  prog().forEach(d=>d.exercises.forEach(e=>{
+    const n=doneSets(w,d.day,e.n).length;
+    if(!n)return;
+    const k=e.muscle||'Otro';
+    m[k]=(m[k]||0)+n;
+  }));
+  return m;
+}
+function promedios(w,day,exN){
+  const st=doneSets(w,day,exN).filter(t=>t.kg!=null);
+  if(!st.length)return null;
+  let kg=0,rir=0,nr=0;
+  st.forEach(t=>{ kg+=t.kg; if(t.rir!=null){rir+=t.rir;nr++;} });
+  return {kg:kg/st.length, rir:nr?rir/nr:null};
+}
+function cumplimiento(w){
+  let dentro=0,tot=0,desv=0,nd=0;
+  prog().forEach(d=>d.exercises.forEach(e=>{
+    const tg=targets(e,w);
+    doneSets(w,d.day,e.n).forEach((t,i)=>{
+      const o=tg[i]; if(!o)return;
+      if(o.mn!=null&&o.mx!=null){ tot++; if(t.reps>=o.mn&&t.reps<=o.mx) dentro++; }
+      if(o.rir!=null&&t.rir!=null){ desv+=(t.rir-o.rir); nd++; }
+    });
+  }));
+  return tot?{pct:Math.round(dentro/tot*100),tot:tot,desv:nd?desv/nd:null}:null;
+}
+function fmt1(v){ return (Math.round(v*10)/10).toString().replace('.',','); }
+function scatter(day,exN){
+  const ex=dayOf(day).exercises.find(x=>x.n===exN);
+  const pts=[];
+  for(let w=1;w<=4;w++) doneSets(w,day,exN).forEach(t=>{ if(t.kg!=null) pts.push({w:w,r:t.reps,k:t.kg}); });
+  if(pts.length<1) return '<div class="empty">Sin series registradas en este ejercicio todavía.</div>';
+  const tg=targets(ex,1)[0]||{};
+  let rmin=Math.min.apply(null,pts.map(p=>p.r)), rmax=Math.max.apply(null,pts.map(p=>p.r));
+  if(tg.mn!=null){ rmin=Math.min(rmin,tg.mn); rmax=Math.max(rmax,tg.mx); }
+  rmin=Math.max(0,rmin-1); rmax=rmax+1;
+  let kmin=Math.min.apply(null,pts.map(p=>p.k)), kmax=Math.max.apply(null,pts.map(p=>p.k));
+  const pad=Math.max(2,(kmax-kmin)*0.25); kmin=Math.max(0,kmin-pad); kmax=kmax+pad;
+  const W=320,H=190,L=38,B=26;
+  const X=r=>L+(r-rmin)/((rmax-rmin)||1)*(W-L-10);
+  const Y=k=>H-B-(k-kmin)/((kmax-kmin)||1)*(H-B-14);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  if(tg.mn!=null) s+=`<rect x="${X(tg.mn)}" y="10" width="${X(tg.mx)-X(tg.mn)}" height="${H-B-10}" fill="rgba(245,176,46,.09)"/>
+    <text x="${(X(tg.mn)+X(tg.mx))/2}" y="${H-8}" fill="#8FA0AE" font-size="9" text-anchor="middle">rango pedido</text>`;
+  s+=`<line x1="${L}" y1="${H-B}" x2="${W-6}" y2="${H-B}" stroke="#2C3743"/>
+      <line x1="${L}" y1="10" x2="${L}" y2="${H-B}" stroke="#2C3743"/>
+      <text x="4" y="16" fill="#8FA0AE" font-size="9">${fmt1(kmax)} kg</text>
+      <text x="4" y="${H-B}" fill="#8FA0AE" font-size="9">${fmt1(kmin)}</text>`;
+  for(let r=Math.ceil(rmin);r<=Math.floor(rmax);r++){
+    if((rmax-rmin)>9 && r%2) continue;
+    s+=`<text x="${X(r)}" y="${H-B+13}" fill="#5d6b78" font-size="9" text-anchor="middle">${r}</text>`;
+  }
+  pts.forEach(p=>{ s+=`<circle cx="${X(p.r)}" cy="${Y(p.k)}" r="5.5" fill="${WCOL[p.w-1]}" fill-opacity=".85"/>`; });
+  s+='</svg>';
+  const sem=[...new Set(pts.map(p=>p.w))].sort();
+  s+='<div class="legend">'+sem.map(w=>`<span><i style="background:${WCOL[w-1]}"></i>Semana ${w}</span>`).join('')+'</div>';
+  return s;
+}
 function renderProgress(){
   $('#crumb').textContent='Progreso';
   $('#title').textContent='Tu evoluci\u00f3n';
@@ -613,6 +688,84 @@ function renderProgress(){
   });
   h+='<div class="hint">Suma de peso \u00d7 repeticiones de todas las series. Sirve para ver si el volumen sube o cae de semana a semana.</div>';
 
+  // series por grupo muscular
+  const musc={};
+  for(let w=1;w<=4;w++){ const m=seriesPorMusculo(w); for(const k in m){ musc[k]=musc[k]||[null,null,null,null]; musc[k][w-1]=m[k]; } }
+  const claves=Object.keys(musc).sort((a,b)=>{
+    const sa=musc[a].reduce((x,y)=>x+(y||0),0), sb=musc[b].reduce((x,y)=>x+(y||0),0); return sb-sa;
+  });
+  if(claves.length){
+    h+='<h2 class="sec">Series por grupo muscular</h2>';
+    claves.forEach(k=>{
+      const v=musc[k];
+      const mx=Math.max.apply(null,v.map(x=>x||0));
+      h+=`<div class="prow"><div class="pn">${k}</div>
+        <div class="pm">M\u00e1ximo semanal: <b>${mx} series</b></div>
+        ${bars(v,x=>x+'')}</div>`;
+    });
+    h+='<div class="hint">Solo cuenta las series que marcaste como hechas, sumando todos los d\u00edas de la semana. Es la vista que muestra si alg\u00fan m\u00fasculo se est\u00e1 quedando corto o si un d\u00eda saltado dej\u00f3 un hueco.</div>';
+  }
+
+  // cumplimiento
+  const cum=[1,2,3,4].map(w=>cumplimiento(w));
+  if(cum.some(c=>c)){
+    h+='<h2 class="sec">Qu\u00e9 tan cerca quedaste de lo pedido</h2>';
+    h+='<table class="grid"><tr><th></th><th>En rango</th><th>RIR vs objetivo</th></tr>';
+    cum.forEach((c,i)=>{
+      if(!c)return;
+      const d=c.desv;
+      const txt = d==null?'\u2014':(d>0?'+'+fmt1(d):fmt1(d));
+      const cls = d==null?'':(Math.abs(d)<=0.5?'z3':(Math.abs(d)<=1?'z2':'z1'));
+      h+=`<tr><th style="text-align:left;width:62px">S${i+1}</th>
+        <td><div class="cell ${c.pct>=80?'z3':(c.pct>=60?'z2':'z1')}">${c.pct}%</div></td>
+        <td><div class="cell ${cls}">${txt}</div></td></tr>`;
+    });
+    h+='</table><div class="hint">La primera columna es el porcentaje de series que cayeron dentro del rango de repeticiones pedido. La segunda es tu RIR real menos el objetivo: en negativo entrenaste m\u00e1s cerca del fallo de lo indicado, en positivo te quedaste corto. Entre \u20130,5 y +0,5 est\u00e1 bien calibrado.</div>';
+  }
+
+  // peso y RIR
+  h+='<h2 class="sec">Peso y RIR por ejercicio</h2>';
+  let pr='';
+  prog().forEach(d=>{
+    let sub='';
+    d.exercises.forEach(e=>{
+      const av=[1,2,3,4].map(w=>promedios(w,d.day,e.n));
+      if(!av.some(a=>a))return;
+      const kgs=av.map(a=>a?a.kg:null);
+      const con=av.map((a,i)=>a?i:-1).filter(i=>i>=0);
+      let ver='',cls='';
+      if(con.length>1){
+        const a0=av[con[0]], a1=av[con[con.length-1]];
+        const dk=(a1.kg/a0.kg-1)*100;
+        const dr=(a1.rir!=null&&a0.rir!=null)?(a1.rir-a0.rir):null;
+        if(dk>=2 && (dr==null||dr>=-0.5)){ ver='Progreso real: m\u00e1s peso sin acercarte m\u00e1s al fallo'; cls='good'; }
+        else if(dk>=2){ ver='Subiste el peso, pero entrenando m\u00e1s cerca del fallo'; cls='warn'; }
+        else if(dk>-2 && dr!=null && dr<=-0.5){ ver='Mismo peso, m\u00e1s cerca del fallo: se est\u00e1 gastando margen'; cls='warn'; }
+        else if(dk<=-2){ ver='Baj\u00f3 la carga respecto a la primera semana'; cls='bad'; }
+        else { ver='Sostenido'; cls=''; }
+      }
+      sub+=`<div class="prow"><div class="pn">${e.name}</div>
+        ${bars(kgs,v=>fmt1(v))}
+        <div class="rirline">${av.map(a=>`<div>${a&&a.rir!=null?'RIR <b>'+fmt1(a.rir)+'</b>':'&nbsp;'}</div>`).join('')}</div>
+        ${ver?`<div class="verdict ${cls}">${ver}</div>`:''}</div>`;
+    });
+    if(sub) pr+=`<div class="pwrap"><h2 class="sec" style="margin-top:4px">${d.day}</h2>${sub}</div>`;
+  });
+  h+=pr+'<div class="hint">Las barras son el peso promedio de tus series efectivas y debajo va el RIR promedio de esa semana. Si el peso sube y el RIR se mantiene, el progreso es real; si el peso se queda igual y el RIR baja, est\u00e1s gastando margen en vez de ganar fuerza.</div>';
+
+  // doble progresión
+  h+='<h2 class="sec">Doble progresi\u00f3n</h2>';
+  const lista=[];
+  prog().forEach(d=>d.exercises.forEach(e=>lista.push({day:d.day,n:e.n,name:e.name})));
+  if(!view.sel) view.sel=lista[0].day+'|'+lista[0].n;
+  h+='<select class="sel" id="selEx">'+lista.map(x=>{
+    const v=x.day+'|'+x.n;
+    return `<option value="${v}" ${v===view.sel?'selected':''}>${x.day} \u00b7 ${x.name}</option>`;
+  }).join('')+'</select>';
+  const partes=view.sel.split('|');
+  h+='<div class="prow">'+scatter(partes[0],+partes[1])+'</div>';
+  h+='<div class="hint">Cada punto es una serie: las repeticiones en el eje horizontal y el peso en el vertical. La franja marca el rango de repeticiones pedido. Lo que buscas es subir dentro de la franja y despu\u00e9s saltar a un punto m\u00e1s alto con menos repeticiones.</div>';
+
   h+='<h2 class="sec">Fuerza por ejercicio</h2>';
   let filas='';
   days.forEach(d=>{
@@ -638,6 +791,8 @@ function renderProgress(){
   h+=filas;
   h+='<div class="hint">Estimaci\u00f3n de tu m\u00e1ximo para una repetici\u00f3n en cada ejercicio, calculada con el peso, las repeticiones y el RIR de tu mejor serie. No es un n\u00famero para ir a probar al gimnasio: sirve para comparar semanas entre s\u00ed.</div>';
   $('#app').innerHTML=h;
+  const sel=$('#selEx');
+  if(sel) sel.onchange=()=>{ view.sel=sel.value; renderProgress(); };
 }
 
 /* ---------- exportar ---------- */
