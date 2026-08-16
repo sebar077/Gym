@@ -133,6 +133,40 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--ok);color:#08201d;
   padding:11px 16px;border-radius:11px;font-weight:700;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+.result{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:14px;margin-bottom:12px;
+  background:var(--surf);border:1px solid var(--line)}
+.result.z3{border-color:rgba(77,214,193,.5);background:rgba(77,214,193,.07)}
+.result.z2{border-color:rgba(245,176,46,.5);background:rgba(245,176,46,.07)}
+.result.z1{border-color:rgba(229,72,77,.5);background:rgba(229,72,77,.07)}
+.rnum{font-size:34px;font-weight:800;line-height:1;min-width:56px;text-align:center}
+.result.z3 .rnum{color:var(--ok)} .result.z2 .rnum{color:var(--acc)} .result.z1 .rnum{color:var(--hot)}
+.rnum small{display:block;font-size:10px;letter-spacing:.12em;color:var(--dim);font-weight:700;margin-top:4px}
+.rtitle{font-size:13px;font-weight:800;letter-spacing:.02em;margin-bottom:5px}
+.rdesc{font-size:12.5px;color:var(--dim);line-height:1.45}
+.ready{display:flex;align-items:center;gap:10px;background:var(--surf2);border-radius:10px;padding:10px 12px;margin:-4px 0 12px}
+.ready b{color:var(--acc)}
+.ready span{font-size:12px;color:var(--dim)}
+.tag{background:var(--surf);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.06em}
+.grid{width:100%;border-collapse:collapse;margin-bottom:6px}
+.grid th{font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.08em;padding:4px}
+.grid td{padding:3px}
+.cell{border-radius:8px;text-align:center;padding:9px 0;font-size:14px;font-weight:800;background:var(--surf2);color:#5d6b78}
+.cell.z3{background:rgba(77,214,193,.22);color:var(--ok)}
+.cell.z2{background:rgba(245,176,46,.2);color:var(--acc)}
+.cell.z1{background:rgba(229,72,77,.2);color:#ff8b8e}
+.prow{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+.prow .pn{font-size:13px;font-weight:600;margin-bottom:2px}
+.prow .pm{font-size:11.5px;color:var(--dim)}
+.prow .pm b{color:var(--acc)}
+.pbars{display:flex;align-items:flex-end;gap:5px;height:44px;margin-top:9px}
+.pbar{flex:1;position:relative;background:var(--surf2);border-radius:5px 5px 0 0;min-height:3px}
+.pbar i{position:absolute;left:0;right:0;bottom:0;background:#3a4c5c;border-radius:5px 5px 0 0}
+.pbar.best i{background:var(--acc)}
+.pbar em{position:absolute;top:-14px;left:0;right:0;text-align:center;font-size:9px;font-style:normal;color:var(--dim)}
+.pbar u{position:absolute;bottom:-15px;left:0;right:0;text-align:center;font-size:9px;text-decoration:none;color:#5d6b78}
+.pwrap{margin-bottom:22px}
+.empty{background:var(--surf);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;
+  font-size:13px;color:var(--dim);margin-bottom:12px}
 textarea.big{min-height:130px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
 </style>
 </head>
@@ -144,6 +178,7 @@ textarea.big{min-height:130px;font-size:12px;font-family:ui-monospace,Menlo,Cons
     <div class="sub" id="crumb">Bloque inicio</div>
     <h1 class="disp" id="title">Registro de entrenamiento</h1>
   </div>
+  <button class="iconbtn" id="progBtn">📈</button>
   <button class="iconbtn" id="exportBtn">↓</button>
 </div>
 
@@ -312,11 +347,13 @@ let view={name:'home',day:null,open:null};
 function render(){
   if(view.name==='home')renderHome();
   else if(view.name==='session')renderSession();
+  else if(view.name==='progress')renderProgress();
   else renderExport();
   $('#back').style.display = view.name==='home'?'none':'grid';
 }
 $('#back').onclick=()=>{view={name:'home',day:null,open:null};stopRest();render();window.scrollTo(0,0)};
 $('#exportBtn').onclick=()=>{view={name:'export',day:view.day,open:null};render();window.scrollTo(0,0)};
+$('#progBtn').onclick=()=>{view={name:'progress',day:null,open:null};stopRest();render();window.scrollTo(0,0)};
 
 function renderHome(){
   $('#crumb').textContent='Bloque inicio · Mes 1';
@@ -357,6 +394,11 @@ function renderSession(){
     h+='</div></div>';
   });
   h+='</div>';
+  const pre=scorePre(ses);
+  if(pre!=null){
+    const tipo=sessionType(w,view.day);
+    h+=`<div class="ready"><b>${pre}/9</b><span>de estado previo${tipo?' \u00b7 sesi\u00f3n sugerida:':''}</span>${tipo?`<span class="tag">${tipo}</span>`:''}</div>`;
+  }
 
   d.exercises.forEach(e=>{
     const tg=targets(e,w);
@@ -409,6 +451,12 @@ function renderSession(){
     h+='</div></div>';
   });
   h+='</div>';
+  const sc=scorePost(ses);
+  if(sc!=null){
+    const b=band(sc);
+    h+=`<div class="result ${b.z}"><div class="rnum">${sc}<small>DE 9</small></div>
+      <div><div class="rtitle">${b.t}</div><div class="rdesc">${b.d}</div></div></div>`;
+  }
   h+='<button class="btn pri" id="finish">Copiar sesión para la planilla</button>';
   $('#app').innerHTML=h;
   bindSession(d,ses);
@@ -460,6 +508,128 @@ function bindSession(d,ses){
   $('#finish').onclick=()=>{view={name:'export',day:view.day,open:null};render();window.scrollTo(0,0)};
 }
 
+/* ---------- puntaje de la sesión ---------- */
+const BANDS=[
+ {min:8,z:'z3',t:'\u{1F680} ZONA \u00d3PTIMA (Est\u00edmulo m\u00e1ximo)',
+  d:'Puntaje ideal para semanas de Carga u Overreach. Todo marcha perfecto y el sistema nervioso toler\u00f3 el castigo. En la pr\u00f3xima sesi\u00f3n el plan es seguir exprimiendo los kilos en la barra e intentar buscar el fallo absoluto (RIR 0) en las series principales para maximizar la tensi\u00f3n mec\u00e1nica.'},
+ {min:6,z:'z2',t:'\u{1F4CA} ZONA DE CONTROL (Volumen efectivo)',
+  d:'Puntaje t\u00edpico de una semana Base o de Acumulaci\u00f3n. Buen entrenamiento y est\u00edmulo eficiente, pero el cuerpo empieza a acumular fatiga residual. Para la pr\u00f3xima sesi\u00f3n nos enfocaremos en consolidar las mismas cargas buscando m\u00e1s repeticiones, controlando estrictamente que el RIR no se muerda para proteger los tendones.'},
+ {min:0,z:'z1',t:'\u{1F6D1} ZONA DE ALERTA (Fatiga o deload)',
+  d:'Rendimiento disminuido o presencia de molestias articulares/tendinosas. Entrenar en este estado frena la hipertrofia y dispara el riesgo de lesi\u00f3n. En la pr\u00f3xima sesi\u00f3n mantendremos los pesos pero nos alejaremos por completo del fallo (RIR 2 o 3 fijo) o evaluaremos una descarga estrat\u00e9gica si el Readiness previo viene en ca\u00edda.'}
+];
+function sumQ(arr,defs){
+  if(!arr)return null;
+  let tot=0;
+  for(let i=0;i<defs.length;i++){ if(arr[i]==null)return null; tot+=defs[i].o[arr[i]][1]; }
+  return tot;
+}
+function scorePost(ses){ return ses?sumQ(ses.post,POST_Q):null; }
+function scorePre(ses){ return ses?sumQ(ses.pre,PRE_Q):null; }
+function band(s){ for(const b of BANDS){ if(s>=b.min) return b; } return BANDS[BANDS.length-1]; }
+function sessionType(w,day){
+  const r=scorePre(S.sessions[sesKey(w,day)]);
+  if(r==null) return null;
+  if(r<=4) return 'Deload';
+  const prev=scorePost(S.sessions[sesKey(w-1,day)]);
+  if(r>=8 && prev!=null){
+    if(prev>=9) return 'Overreach';
+    if(prev>=8) return 'Carga';
+    if(prev>=7) return 'Acumulaci\u00f3n';
+  }
+  return 'Base';
+}
+
+/* ---------- métricas de progreso ---------- */
+function volume(w,day){
+  const s=S.sessions[sesKey(w,day)]; if(!s)return 0;
+  let v=0;
+  for(const k in s.ex) s.ex[k].sets.forEach(t=>{ if(t.done&&t.reps&&t.kg) v+=t.reps*t.kg; });
+  return Math.round(v);
+}
+function e1rm(t){
+  if(!t.done||!t.kg||!t.reps) return null;
+  const r=t.reps+(t.rir!=null?t.rir:0);
+  return t.kg*(1+r/30);
+}
+function bestE1(w,day,exN){
+  const s=S.sessions[sesKey(w,day)]; if(!s||!s.ex[exN])return null;
+  let b=null;
+  s.ex[exN].sets.forEach(t=>{ const v=e1rm(t); if(v!=null&&(b==null||v>b)) b=v; });
+  return b;
+}
+function bars(vals,fmt){
+  const max=Math.max.apply(null,vals.map(v=>v||0));
+  const best=vals.indexOf(Math.max.apply(null,vals.map(v=>v==null?-1:v)));
+  let h='<div class="pbars">';
+  vals.forEach((v,i)=>{
+    const pct=(max>0&&v)?Math.max(8,Math.round(v/max*100)):0;
+    h+=`<div class="pbar ${v&&i===best?'best':''}">${v?`<em>${fmt(v)}</em>`:''}<i style="height:${pct}%"></i><u>S${i+1}</u></div>`;
+  });
+  return h+'</div>';
+}
+function renderProgress(){
+  $('#crumb').textContent='Progreso';
+  $('#title').textContent='Tu evoluci\u00f3n';
+  const days=prog();
+  let h='';
+  let hayDatos=false;
+  days.forEach(d=>{ for(let w=1;w<=4;w++) if(volume(w,d.day)>0) hayDatos=true; });
+  if(!hayDatos){
+    h+='<div class="empty">Todav\u00eda no hay suficientes registros. En cuanto completes un par de sesiones, aqu\u00ed vas a ver tu progreso.</div>';
+    $('#app').innerHTML=h; return;
+  }
+
+  h+='<h2 class="sec">Resultado de cada sesi\u00f3n</h2>';
+  h+='<table class="grid"><tr><th></th>'+[1,2,3,4].map(w=>`<th>S${w}</th>`).join('')+'</tr>';
+  days.forEach(d=>{
+    h+=`<tr><th style="text-align:left;width:62px">${d.day}</th>`;
+    for(let w=1;w<=4;w++){
+      const sc=scorePost(S.sessions[sesKey(w,d.day)]);
+      h+=`<td><div class="cell ${sc!=null?band(sc).z:''}">${sc!=null?sc:'·'}</div></td>`;
+    }
+    h+='</tr>';
+  });
+  h+='</table><div class="hint">De 3 a 9 puntos, igual que en la planilla. Verde es zona \u00f3ptima, \u00e1mbar zona de control, rojo zona de alerta.</div>';
+
+  h+='<h2 class="sec">Kilos totales movidos por sesi\u00f3n</h2>';
+  days.forEach(d=>{
+    const vals=[1,2,3,4].map(w=>volume(w,d.day)||null);
+    if(!vals.some(v=>v)) return;
+    const mx=Math.max.apply(null,vals.map(v=>v||0));
+    const bw=vals.indexOf(mx)+1;
+    h+=`<div class="prow"><div class="pn">${d.day}</div>
+      <div class="pm">Mejor semana: <b>S${bw}</b> con ${mx.toLocaleString('es-CL')} kg</div>
+      ${bars(vals,v=>Math.round(v/1000*10)/10+'k')}</div>`;
+  });
+  h+='<div class="hint">Suma de peso \u00d7 repeticiones de todas las series. Sirve para ver si el volumen sube o cae de semana a semana.</div>';
+
+  h+='<h2 class="sec">Fuerza por ejercicio</h2>';
+  let filas='';
+  days.forEach(d=>{
+    let sub='';
+    d.exercises.forEach(e=>{
+      const vals=[1,2,3,4].map(w=>bestE1(w,d.day,e.n));
+      if(!vals.some(v=>v)) return;
+      const mx=Math.max.apply(null,vals.map(v=>v==null?-1:v));
+      const bw=vals.indexOf(mx)+1;
+      const cuantas=vals.filter(v=>v!=null).length;
+      let dif='';
+      const prim=vals.find(v=>v!=null);
+      if(cuantas>1&&prim){
+        const p=Math.round((mx/prim-1)*100);
+        dif = p>0?` \u00b7 +${p}% desde la S1`:(p<0?` \u00b7 ${p}% desde la S1`:'');
+      }
+      sub+=`<div class="prow"><div class="pn">${e.name}</div>
+        <div class="pm">Mejor semana: <b>S${bw}</b>${dif}</div>
+        ${bars(vals,v=>Math.round(v)+'')}</div>`;
+    });
+    if(sub) filas+=`<div class="pwrap"><h2 class="sec" style="margin-top:4px">${d.day}</h2>${sub}</div>`;
+  });
+  h+=filas;
+  h+='<div class="hint">Estimaci\u00f3n de tu m\u00e1ximo para una repetici\u00f3n en cada ejercicio, calculada con el peso, las repeticiones y el RIR de tu mejor serie. No es un n\u00famero para ir a probar al gimnasio: sirve para comparar semanas entre s\u00ed.</div>';
+  $('#app').innerHTML=h;
+}
+
 /* ---------- exportar ---------- */
 function tsvExercise(day,w,exN){
   const ses=S.sessions[sesKey(w,day)];
@@ -486,6 +656,8 @@ function sessionText(day,w){
   });
   out+='\n';
   POST_Q.forEach((q,i)=>{if(ses.post[i]!=null)out+='Post '+(i+1)+': '+q.o[ses.post[i]][0]+'\n'});
+  const sc=scorePost(ses); if(sc!=null) out+='Resultado: '+sc+'/9\n';
+  const pr=scorePre(ses); if(pr!=null) out+='Estado previo: '+pr+'/9\n';
   return out;
 }
 function renderExport(){
