@@ -71,6 +71,18 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-off
 .plan b{color:var(--txt)}
 .tech{font-size:12.5px;color:var(--dim);white-space:pre-line;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none}
 .tech.on{display:block}
+.btnrow{display:flex;gap:14px;margin-top:8px}
+.hist{display:none;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+.hist.on{display:block}
+.histbest{background:rgba(245,176,46,.12);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dim);margin-bottom:9px}
+.histbest b{color:var(--acc)}
+.histses{margin-bottom:10px}
+.hh{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5d6b78;font-weight:700;margin-bottom:4px}
+.hrow{display:flex;flex-wrap:wrap;gap:6px}
+.hrow span{background:var(--surf2);border-radius:7px;padding:5px 8px;font-size:11.5px;color:var(--dim)}
+.hrow span b{color:var(--txt);font-weight:700}
+.hnote{font-size:11.5px;color:#6f8090;margin-top:5px;font-style:italic}
+.histempty{font-size:12px;color:var(--dim)}
 .techbtn{font-size:11.5px;color:var(--acc);letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-top:8px}
 
 /* set card */
@@ -263,6 +275,7 @@ function seedFromSheet(target){
           reps:(s.log&&s.log.reps!=null)?s.log.reps:null,
           rir:(s.log&&s.log.rir!=null)?s.log.rir:null,
           kg:(s.log&&s.log.kg!=null)?s.log.kg:null,
+          snote:(s.log&&s.log.note)?s.log.note:null,
           done:!!(s.log&&s.log.reps!=null)}));
         if(sets.some(x=>x.done)) any=true;
         const notes=wk.sets.map(s=>s.log&&s.log.note).filter(Boolean).join(' ');
@@ -286,11 +299,11 @@ function seedFromSheet(target){
   });
 }
 if(!S){
-  S={block:'M2',week:1,sessions:{},plan:null,v:4};
+  S={block:'M2',week:1,sessions:{},plan:null,v:5};
   seedFromSheet(S);
   save();
 }
-if(S.v!==4){
+if(S.v!==5){
   // los registros antiguos pertenecen al bloque 1
   const nuevas={};
   for(const k in S.sessions){
@@ -299,7 +312,7 @@ if(S.v!==4){
   S.sessions=nuevas;
   S.block='M2'; S.week=1; S.plan=null;
   seedFromSheet(S);
-  S.v=4; save();
+  S.v=5; save();
 }
 if(!S.block) S.block='M2';
 const prog = ()=> S.plan || BLOQUES[S.block] || BLOQUES.M2;
@@ -342,6 +355,48 @@ function copy(txt){
   document.body.removeChild(ta);
   if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'));return;}
   toast(ok?'Copiado':'No se pudo copiar');
+}
+
+function historial(exName,curDay){
+  const res=[];
+  META.forEach(b=>{
+    (BLOQUES[b.id]||[]).forEach(d=>{
+      const e=d.exercises.find(x=>x.name===exName);
+      if(!e) return;
+      for(let w=1;w<=4;w++){
+        if(b.id===S.block && w===S.week && d.day===curDay) continue;
+        const s=S.sessions[b.id+'|'+w+'|'+d.day];
+        if(!s||!s.ex[e.n]) continue;
+        const sets=s.ex[e.n].sets.filter(t=>t.done&&t.reps!=null);
+        if(!sets.length) continue;
+        res.push({bn:b.n,bi:b.id,w:w,day:d.day,sets:sets,note:(s.ex[e.n].note||'')});
+      }
+    });
+  });
+  res.sort((a,b)=> a.bi===b.bi ? b.w-a.w : (a.bi<b.bi?1:-1));
+  return res;
+}
+function histHTML(exName,curDay){
+  const list=historial(exName,curDay);
+  if(!list.length) return '<div class="histempty">Todav\u00eda no hay registros anteriores de este ejercicio.</div>';
+  let best=null;
+  list.forEach(s=>s.sets.forEach(t=>{ const v=e1rm(t); if(v!=null&&(best==null||v>best.v)) best={v:v,t:t,s:s}; }));
+  let h='';
+  if(best) h+=`<div class="histbest">Tu mejor serie: <b>${nf(best.t.reps)} \u00d7 ${nf(best.t.kg)} kg</b> con RIR ${nf(best.t.rir)} \u00b7 ${best.s.bn}, semana ${best.s.w}</div>`;
+  list.slice(0,8).forEach(s=>{
+    h+=`<div class="histses"><div class="hh">${s.bn} \u00b7 Semana ${s.w}${s.day!==curDay?' \u00b7 '+s.day:''}</div><div class="hrow">`;
+    h+=s.sets.map((t,i)=>`<span>${i+1}) <b>${nf(t.reps)}\u00d7${nf(t.kg)}</b> RIR ${nf(t.rir)}${t.snote?' \u{1F4AC}':''}</span>`).join('');
+    h+='</div>';
+    const porSerie=s.sets.map((t,i)=>t.snote?{i:i+1,txt:t.snote}:null).filter(Boolean);
+    if(porSerie.length){
+      porSerie.forEach(x=>{ h+=`<div class="hnote">Serie ${x.i}: ${x.txt.replace(/</g,'&lt;')}</div>`; });
+    } else if(s.note){
+      h+=`<div class="hnote">${s.note.replace(/</g,'&lt;')}</div>`;
+    }
+    h+='</div>';
+  });
+  if(list.length>8) h+='<div class="histempty">Se muestran las 8 sesiones m\u00e1s recientes.</div>';
+  return h;
 }
 
 /* ---------- temporizador de descanso ---------- */
@@ -463,7 +518,10 @@ function renderSession(){
         </div>
       </button>
       <div class="exbody">`;
-    h+=`<div class="plan">Descanso <b>${e.rest||'2-3 min'}</b>${e.obs?`<div class="techbtn" data-tech="${e.n}">Ver técnica</div><div class="tech" id="tech${e.n}">${(e.obs||'').replace(/</g,'&lt;')}</div>`:''}</div>`;
+    h+=`<div class="plan">Descanso <b>${e.rest||'2-3 min'}</b>
+      <div class="btnrow">${e.obs?`<div class="techbtn" data-tech="${e.n}">Ver técnica</div>`:''}<div class="techbtn" data-hist="${e.n}">Historial</div></div>
+      ${e.obs?`<div class="tech" id="tech${e.n}">${(e.obs||'').replace(/</g,'&lt;')}</div>`:''}
+      <div class="hist" id="hist${e.n}">${histHTML(e.name,view.day)}</div></div>`;
     tg.forEach((t,i)=>{
       const s=log.sets[i];
       const pv=prev&&prev.sets[i]&&prev.sets[i].done?`S${prev.w}: ${nf(prev.sets[i].reps)}×${nf(prev.sets[i].kg)}kg RIR${nf(prev.sets[i].rir)}`:'';
@@ -516,6 +574,12 @@ function bindSession(d,ses){
     if(view.open===n){const el=document.querySelector(`.exh[data-ex="${n}"]`);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),30);}
   });
   document.querySelectorAll('[data-tech]').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#tech'+b.dataset.tech).classList.toggle('on')});
+  document.querySelectorAll('[data-hist]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const p=$('#hist'+b.dataset.hist);
+    p.classList.toggle('on');
+    b.textContent = p.classList.contains('on') ? 'Ocultar historial' : 'Historial';
+  });
   document.querySelectorAll('[data-note]').forEach(t=>t.onchange=()=>{ses.ex[t.dataset.note].note=t.value;save()});
 
   document.querySelectorAll('.set').forEach(card=>{
@@ -844,7 +908,7 @@ function sessionText(day,w){
     const l=ses.ex[e.n];if(!l)return;
     out+='\n'+e.n+'. '+e.name+'\n';
     l.sets.forEach((s,i)=>{if(s.reps==null&&s.kg==null)return;
-      out+='   S'+(i+1)+': '+nf(s.reps)+' reps · RIR '+nf(s.rir)+' · '+nf(s.kg)+' kg\n'});
+      out+='   S'+(i+1)+': '+nf(s.reps)+' reps · RIR '+nf(s.rir)+' · '+nf(s.kg)+' kg'+(s.snote?' — '+s.snote:'')+'\n'});
     if(l.note)out+='   Nota: '+l.note+'\n';
   });
   out+='\n';
