@@ -302,17 +302,69 @@ if(S.v!==7){
 }
 if(!S.block) S.block='M2';
 // Bloques: los de la planilla y los que crea la app después (mismos ejercicios que el bloque en que se basan)
-const bloques=()=>META.concat(S.bloquesExtra||[]);
+// Solo se ven y se usan los bloques del ciclo actual; los de ciclos anteriores quedan archivados en los datos
+const cicloDe=b=>b.ciclo||1;
+const todosBloques=()=>META.concat(S.bloquesExtra||[]);
+const bloques=()=>todosBloques().filter(b=>cicloDe(b)===(S.ciclo||1));
 const extraDe=id=>(S.bloquesExtra||[]).find(b=>b.id===id);
 function diasBloque(id){ const x=extraDe(id); return BLOQUES[id]||(x&&BLOQUES[x.base])||BLOQUES.M2; }
 const prog=()=>S.plan||diasBloque(S.block);
 function nuevoBloque(){
-  const todos=bloques(), ult=todos[todos.length-1], base=(extraDe(ult.id)||{}).base||ult.id;
-  let i=todos.length+1; while(todos.some(b=>b.id==='M'+i)) i++;
-  const b={id:'M'+i,n:'Bloque '+i,base};
+  const todos=bloques(), todas=todosBloques(), ult=todos[todos.length-1], base=(extraDe(ult.id)||{}).base||ult.id;
+  let i=todas.length+1; while(todas.some(b=>b.id==='M'+i)) i++;
+  const b={id:'M'+i,n:'Bloque '+(todos.length+1),base,ciclo:S.ciclo||1};
   S.bloquesExtra=(S.bloquesExtra||[]).concat([b]); S.block=b.id; S.week=1; save();
   toast(b.n+' creado'); render();
 }
+// Ciclo 2 (nov 2026): parte limpio en el Bloque 1. Pesos de partida de la S1, calculados con el Bloque 2 en MindFit para RIR 2.
+const INICIO={
+ 'PUSH|Extensión lateral de codo (cuff)':[15,'15 kg × 11'],
+ 'PUSH|Empuje en máquina prono':[72.5,'72,5 kg × 11–12'],
+ 'PUSH|Press inclinado 30° en multipower':[60,'60 kg × 9–10'],
+ 'PUSH|Neutral Grip Shoulder Press Machine':[41,'41 kg × 11'],
+ 'PUSH|Pec Fly':[40.5,'40,5 kg × 13–14'],
+ 'PUSH|Elevaciones laterales sentado':[9,'9 kg × 12–13'],
+ 'PUSH|Extensiones Katana unilateral':[20,'20 kg × 8–9'],
+ 'PULL|Curl con barra en polea de pie':[45,'45 kg × 12–13'],
+ 'PULL|Remo en T':[50,'50 kg × 11–12'],
+ 'PULL|Remo gironda unilateral':[52.5,'52,5 kg × 12–13'],
+ 'PULL|Pull Over en polea alta unilateral':[22.5,'22,5 kg × 16–17'],
+ 'PULL|Abducción unilatleral en polea':[10,'10 kg × 11–12'],
+ 'PULL|Curl con mancuernas sentado':[10,'10 kg × 13–14'],
+ 'LEGS|Crunch en máquina sentado':[54,'54 kg × 11'],
+ 'LEGS|Aductor en máquina V1':[72,'72 kg × 13–14'],
+ 'LEGS|Sentadilla en multipower con Talon elevado':[80,'80 kg × 9–10'],
+ 'LEGS|Hiptrhust en máquina':[150,'150 kg × 13–14'],
+ 'LEGS|Leg Extensions':[38,'38 kg × 14–15, siempre en la misma máquina'],
+ 'LEGS|Leg curl sentado':[45,'45 kg × 11–12'],
+ 'LEGS|Gemelo en máquina sentado':[40,'40 kg × 13–14'],
+ 'UPPER|Fondos en paralelas para pectoral':[0,'peso corporal × 12'],
+ 'UPPER|Press ligeramente inclinado 10° con mancuernas':[70,'70 kg (35 c/u) × 7–8, con el descanso completo'],
+ 'UPPER|Remo con mancuerna unilateral':[40,'40 kg × 9–10'],
+ 'UPPER|Jalón al pecho unilateral en pull down':[40,'40 kg × 8–9'],
+ 'UPPER|Pec Fly':[43,'43 kg × 11–12'],
+ 'UPPER|Dominadas neutras':[0,'asistida con 20 kg (en el Bloque 2 usaste 25) × 6–7'],
+ 'ARMS|Crunch abdominal':[54,'54 kg × 14–15'],
+ 'ARMS|High incline multipower shoulder press':[52.5,'52,5 kg × 8'],
+ 'ARMS|Elevaciones laterales por detrás del cuerpo (cable altura de la cadera)':[15,'15 kg × 11–12'],
+ 'ARMS|Curl con barra de pie':[35,'35 kg × 10–11'],
+ 'ARMS|Press francés con mancuernas tumbado':[15,'15 kg × 11–12'],
+ 'ARMS|Curl martillo en polea baja':[30,'30 kg × 11'],
+ 'ARMS|Extensiones de codo cruzadas o en X':[15,'15 kg × 11–12']
+};
+function iniciarCiclo2(){
+  if(S.ciclo) return;
+  const xs=S.bloquesExtra=S.bloquesExtra||[];
+  // si ya creaste el Bloque 3, ese pasa a ser el Bloque 1 del ciclo nuevo (con lo que hayas registrado en él)
+  let b=xs[xs.length-1];
+  xs.forEach(x=>{ if(x!==b) x.ciclo=1; });
+  if(b){ b.ciclo=2; b.n='Bloque 1'; }
+  else { const todas=todosBloques(); let i=todas.length+1; while(todas.some(x=>x.id==='M'+i)) i++; b={id:'M'+i,n:'Bloque 1',base:META[META.length-1].id,ciclo:2}; xs.push(b); }
+  b.inicio=INICIO; S.ciclo=2; S.block=b.id; S.week=1; S.plan=null;
+  if(S.activo&&S.activo.key.split('|')[0]!==b.id) S.activo=null;
+  save();
+}
+iniciarCiclo2();
 
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -340,8 +392,11 @@ function objetivoBase(ex){
   return null;
 }
 function targets(ex,w){
-  if(extraDe(S.block)){ // bloque creado por la app: rangos y RIR de la semana 4 base, peso del motor
-    const b=objetivoBase(ex); if(b) return b.map(s=>({mn:s.mn,mx:s.mx,rir:s.rir,kg:null,auto:true}));
+  const xb=extraDe(S.block);
+  if(xb){ // bloque creado por la app: rangos y RIR de la semana 4 base, peso del motor
+    const b=objetivoBase(ex), d=prog().find(x=>x.exercises.includes(ex));
+    const ini=w===1&&xb.inicio&&d?xb.inicio[d.day+'|'+ex.name]:null; // S1 de calibración: peso de partida fijo y RIR 2
+    if(b) return b.map(s=>({mn:s.mn,mx:s.mx,rir:ini?2:s.rir,kg:ini?ini[0]:null,auto:true,ini:ini?ini[1]:null}));
   }
   const t=ex.w[String(w)];
   if(t&&t.sets&&t.sets.some(s=>s.kg!=null||s.mn!=null)) return t.sets;
@@ -421,7 +476,8 @@ function diaDe(b,day){ return ((b===S.block?prog():diasBloque(b))||[]).find(d=>d
 function registros(exName){
   const res=[];
   for(const k in S.sessions){
-    const [b,w,day]=k.split('|'), d=diaDe(b,day); if(!d) continue;
+    const [b,w,day]=k.split('|'); if(!bloques().some(m=>m.id===b)) continue; // solo el ciclo actual
+    const d=diaDe(b,day); if(!d) continue;
     const e=d.exercises.find(x=>x.name===exName); if(!e) continue;
     const s=S.sessions[k], x=s.ex&&s.ex[e.n]; if(!x) continue;
     const sets=x.sets.filter(t=>t.done&&t.reps!=null); if(!sets.length) continue;
@@ -585,7 +641,8 @@ function renderInicio(){
   const nS=Math.max(nSemanas(),S.week);
   h+='<div class="chips scroll" id="chipsW">'+Array.from({length:nS},(_,i)=>i+1).map(w=>`<button data-w="${w}" class="${w===S.week?'on':''}">S${w}${w>4&&!rangoFechas(w)?'<small>nueva</small>':(rangoFechas(w)?`<small>${rangoFechas(w)}</small>`:'')}</button>`).join('')+'</div>';
   const xb=extraDe(S.block);
-  if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios del ${esc((bloques().find(b=>b.id===xb.base)||{}).n||'')}, con los rangos y el RIR de su semana 4. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
+  if(xb&&xb.inicio&&S.week===1) h+=`<div class="hint">Ciclo nuevo. La S1 es de calibración: parte con los pesos calculados de tu Bloque 2 y hazla con RIR 2 de verdad. Si un peso te queda liviano, corrígelo ahí mismo. Desde la S2 la app sugiere solo con lo que registres en este ciclo.</div>`;
+  else if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios del ${esc((bloques().find(b=>b.id===xb.base)||{}).n||'')}, con los rangos y el RIR de su semana 4. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
   h+=`<div class="semana"><div><b class="tnum">${sesiones}/${prog().length}</b><span>Sesiones</span></div><div><b class="tnum">${series}</b><span>Series</span></div><div><b class="tnum">${vol>=1000?fmt1(vol/1000)+'k':vol}</b><span>kg movidos</span></div></div>`;
   h+='<h2 class="sec">Rutinas · semana '+S.week+'</h2>';
   prog().forEach(d=>{
@@ -652,7 +709,7 @@ function renderSesion(){
         <div class="nom"><b>${esc(e.name)}</b><span>${esc(e.muscle||'')}${e.imp?' · '+esc(e.imp):''}</span></div>
         <button class="ib" data-info="${e.n}" aria-label="Técnica e historial"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
       <textarea rows="1" data-note="${e.n}" placeholder="Agregar notas aquí…">${esc(log.note)}</textarea>
-      <div class="meta"><span class="acc">⏱ Descanso ${esc(e.rest||'2-3 min')}</span>${t0.mn!=null?`<span>Objetivo ${t0.mn}-${t0.mx} reps · RIR ${t0.rir!=null?t0.rir:'—'}</span>`:''}${sug?`<span class="${sug.c}">${esc(sug.t)}</span>`:''}${sug&&sug.estanc?'<span class="down">Sin mejora en 3 sesiones comparables: evalúa deload o cambio de variante</span>':''}<button class="maq" data-maq="${e.n}">🏷 ${log.maq?esc(log.maq):'Máquina'}</button></div>
+      <div class="meta"><span class="acc">⏱ Descanso ${esc(e.rest||'2-3 min')}</span>${t0.mn!=null?`<span>Objetivo ${t0.mn}-${t0.mx} reps · RIR ${t0.rir!=null?t0.rir:'—'}</span>`:''}${t0.ini?`<span class="up">Partida: ${esc(t0.ini)}</span>`:''}${sug?`<span class="${sug.c}">${esc(sug.t)}</span>`:''}${sug&&sug.estanc?'<span class="down">Sin mejora en 3 sesiones comparables: evalúa deload o cambio de variante</span>':''}<button class="maq" data-maq="${e.n}">🏷 ${log.maq?esc(log.maq):'Máquina'}</button></div>
       <table class="tabla"><tr><th>SERIE</th><th>ANTERIOR</th><th>KG</th><th>REPS</th><th>RIR</th><th></th></tr>`;
     tg.forEach((t,i)=>{
       const s=log.sets[i], p=prev&&prev.sets[i]&&prev.sets[i].done?prev.sets[i]:null;
@@ -920,7 +977,7 @@ function sessionText(day,w){
 }
 function textoCoach(){
   const sig=nSemanas(), W=rangoSem().slice(-4);
-  let out=`RESUMEN PARA EL COACH · ${bloqueNombre()} · generado ${fCorta(hoyISO())}\nGimnasio habitual: ${S.ultimoGym||gymsList()[0]}\n`;
+  let out=`RESUMEN PARA EL COACH · ${bloqueNombre()}${(S.ciclo||1)>1?' del ciclo '+S.ciclo:''} · generado ${fCorta(hoyISO())}\nGimnasio habitual: ${S.ultimoGym||gymsList()[0]}\n`;
   out+='\nCheck-in previo / resultado final (de 9) por semana:\n';
   prog().forEach(d=>{ out+=d.day+': '+W.map(w=>{ const s=S.sessions[sesKey(w,d.day)]; return 'S'+w+' '+(scorePre(s)??'–')+'/'+(scorePost(s)??'–'); }).join(' · ')+'\n'; });
   prog().forEach(d=>{
@@ -972,7 +1029,7 @@ function renderDatos(){
   const cargar=txt=>{
     try{ const o=JSON.parse(txt);
       if(Array.isArray(o)){ S.plan=o; save(); toast('Plan actualizado'); }
-      else if(o.sessions){ if(!confirm('¿Reemplazar todos los datos de este teléfono por los del respaldo?')) return; S=o; gymHabCache=null; save(); toast('Respaldo restaurado'); }
+      else if(o.sessions){ if(!confirm('¿Reemplazar todos los datos de este teléfono por los del respaldo?')) return; S=o; gymHabCache=null; iniciarCiclo2(); save(); toast('Respaldo restaurado'); }
       else { toast('Formato no reconocido'); return; }
       render();
     }catch(e){ toast('No se pudo leer el texto'); }
