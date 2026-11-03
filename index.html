@@ -301,7 +301,18 @@ if(S.v!==7){
   S.sessions=nuevas; S.block='M2'; S.week=1; S.plan=null; seedFromSheet(S); S.v=7; save();
 }
 if(!S.block) S.block='M2';
-const prog=()=>S.plan||BLOQUES[S.block]||BLOQUES.M2;
+// Bloques: los de la planilla y los que crea la app después (mismos ejercicios que el bloque en que se basan)
+const bloques=()=>META.concat(S.bloquesExtra||[]);
+const extraDe=id=>(S.bloquesExtra||[]).find(b=>b.id===id);
+function diasBloque(id){ const x=extraDe(id); return BLOQUES[id]||(x&&BLOQUES[x.base])||BLOQUES.M2; }
+const prog=()=>S.plan||diasBloque(S.block);
+function nuevoBloque(){
+  const todos=bloques(), ult=todos[todos.length-1], base=(extraDe(ult.id)||{}).base||ult.id;
+  let i=todos.length+1; while(todos.some(b=>b.id==='M'+i)) i++;
+  const b={id:'M'+i,n:'Bloque '+i,base};
+  S.bloquesExtra=(S.bloquesExtra||[]).concat([b]); S.block=b.id; S.week=1; save();
+  toast(b.n+' creado'); render();
+}
 
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -329,6 +340,9 @@ function objetivoBase(ex){
   return null;
 }
 function targets(ex,w){
+  if(extraDe(S.block)){ // bloque creado por la app: rangos y RIR de la semana 4 base, peso del motor
+    const b=objetivoBase(ex); if(b) return b.map(s=>({mn:s.mn,mx:s.mx,rir:s.rir,kg:null,auto:true}));
+  }
   const t=ex.w[String(w)];
   if(t&&t.sets&&t.sets.some(s=>s.kg!=null||s.mn!=null)) return t.sets;
   const b=objetivoBase(ex);
@@ -347,7 +361,8 @@ function semanasConDatos(){
   for(const k in S.sessions){ const p=k.split('|'); if(p[0]===S.block&&S.sessions[k].ex&&Object.values(S.sessions[k].ex).some(e=>e.sets.some(s=>s.done))) m=Math.max(m,+p[1]); }
   return m;
 }
-function nSemanas(){ const m=semanasConDatos(); return prog().some(d=>contar(d,m).done>0)?m+1:m; }
+// cada bloque tiene 4 semanas; solo se ven más si ya registraste en ellas
+function nSemanas(){ return Math.max(4,semanasConDatos()); }
 const rangoSem=()=>Array.from({length:semanasConDatos()},(_,i)=>i+1);
 
 /* ---------- fechas ---------- */
@@ -399,9 +414,9 @@ const MAQS=[[/4 poleas/,'4 poleas'],[/panatta/,'Panatta'],[/freemotion/,'Freemot
   [/remo en t/,'Remo en T'],[/zona cardio/,'Polea zona cardio']];
 function maqEnTexto(t){ t=String(t||'').toLowerCase(); const m=MAQS.find(([r])=>r.test(t)); return m?m[1]:null; }
 function maqEj(x){ if(x.maq) return x.maq; for(const t of textosEj(x)){ const m=maqEnTexto(t); if(m) return m; } return null; }
-const ordenBloque=b=>{ const i=META.findIndex(m=>m.id===b); return i<0?99:i; };
+const ordenBloque=b=>{ const i=bloques().findIndex(m=>m.id===b); return i<0?99:i; };
 const ordenKey=(b,w)=>ordenBloque(b)*1000+(+w);
-function diaDe(b,day){ return ((b===S.block?prog():BLOQUES[b])||[]).find(d=>d.day===day); }
+function diaDe(b,day){ return ((b===S.block?prog():diasBloque(b))||[]).find(d=>d.day===day); }
 // Todas las veces que hiciste un ejercicio (por nombre), en orden cronológico
 function registros(exName){
   const res=[];
@@ -410,7 +425,7 @@ function registros(exName){
     const e=d.exercises.find(x=>x.name===exName); if(!e) continue;
     const s=S.sessions[k], x=s.ex&&s.ex[e.n]; if(!x) continue;
     const sets=x.sets.filter(t=>t.done&&t.reps!=null); if(!sets.length) continue;
-    res.push({k,b,w:+w,day,ord:ordenKey(b,w),bn:(META.find(m=>m.id===b)||{n:b}).n,sets,note:x.note||'',gym:gymEj(s,x),maq:maqEj(x),fecha:fechaSes(s)});
+    res.push({k,b,w:+w,day,ord:ordenKey(b,w),bn:(bloques().find(m=>m.id===b)||{n:b}).n,sets,note:x.note||'',gym:gymEj(s,x),maq:maqEj(x),fecha:fechaSes(s)});
   }
   return res.sort((a,b)=>a.ord-b.ord);
 }
@@ -550,7 +565,11 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go({tab:b.dat
 let relojDur=null;
 
 /* ---------- inicio ---------- */
-function bloqueNombre(){ return (META.find(b=>b.id===S.block)||{n:''}).n; }
+function selBloques(conMas){
+  return '<div class="seg">'+bloques().map(b=>`<button data-b="${b.id}" class="${b.id===S.block?'on':''}">${esc(b.n)}</button>`).join('')
+    +(conMas?'<button data-nuevo style="flex:0 0 44px" aria-label="Nuevo bloque">+</button>':'')+'</div>';
+}
+function bloqueNombre(){ return (bloques().find(b=>b.id===S.block)||{n:''}).n; }
 function renderInicio(){
   clearInterval(relojDur);
   let sesiones=0,series=0,vol=0;
@@ -562,10 +581,11 @@ function renderInicio(){
     const d=dayOf(S.activo.day);
     h+=`<button class="encurso" id="cont"><div class="t"><b>Entrenamiento en curso · ${esc(d?d.day:S.activo.day)}</b><span>Semana ${S.activo.w} · ${act.start?dur(Date.now()-act.start):''}</span></div><span class="pill">Seguir</span></button>`;
   }
-  h+='<div class="seg">'+META.map(b=>`<button data-b="${b.id}" class="${b.id===S.block?'on':''}">${b.n}</button>`).join('')+'</div>';
+  h+=selBloques(true);
   const nS=Math.max(nSemanas(),S.week);
   h+='<div class="chips scroll" id="chipsW">'+Array.from({length:nS},(_,i)=>i+1).map(w=>`<button data-w="${w}" class="${w===S.week?'on':''}">S${w}${w>4&&!rangoFechas(w)?'<small>nueva</small>':(rangoFechas(w)?`<small>${rangoFechas(w)}</small>`:'')}</button>`).join('')+'</div>';
-  if(S.week>4) h+=`<div class="hint">Semana después de la planilla: los rangos y el RIR son los de la semana 4 y el peso lo sugiere la app según tu última sesión en el mismo gimnasio.</div>`;
+  const xb=extraDe(S.block);
+  if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios del ${esc((bloques().find(b=>b.id===xb.base)||{}).n||'')}, con los rangos y el RIR de su semana 4. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
   h+=`<div class="semana"><div><b class="tnum">${sesiones}/${prog().length}</b><span>Sesiones</span></div><div><b class="tnum">${series}</b><span>Series</span></div><div><b class="tnum">${vol>=1000?fmt1(vol/1000)+'k':vol}</b><span>kg movidos</span></div></div>`;
   h+='<h2 class="sec">Rutinas · semana '+S.week+'</h2>';
   prog().forEach(d=>{
@@ -579,8 +599,12 @@ function renderInicio(){
       <div class="ejs">${esc(lista)}</div>
       <button class="btn ${c.done>=c.tot&&c.done?'':'pri'}" data-day="${d.day}">${btn}</button></div>`;
   });
+  // al terminar la semana 4 del último bloque se ofrece el siguiente
+  const todos=bloques(), esUltimo=todos[todos.length-1].id===S.block, s4=prog().some(d=>contar(d,4).done>0);
+  if(esUltimo&&s4) h+=`<div class="card" style="text-align:center"><b>Terminaste el ${esc(bloqueNombre())}</b><div class="hint">Sigue con un bloque nuevo de 4 semanas: mismos ejercicios y pesos ajustados a tu rendimiento.</div><button class="btn pri" data-nuevo>Empezar Bloque ${todos.length+1}</button></div>`;
   h+=`<div class="hint" style="text-align:center">Versión ${APPVER}</div>`;
   $('#app').innerHTML=h;
+  document.querySelectorAll('[data-nuevo]').forEach(b=>b.onclick=()=>{ if(confirm(`¿Crear el Bloque ${bloques().length+1} con los mismos ejercicios del ${bloqueNombre()}?`)) nuevoBloque(); });
   document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{S.block=b.dataset.b;save();render();});
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.week=+b.dataset.w;save();render();});
   const on=document.querySelector('#chipsW .on'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});
@@ -826,7 +850,7 @@ function scatter(day,exN){
 function renderProgreso(){
   clearInterval(relojDur);
   const days=prog(); let h=`<header class="top"><div class="row"><h1>Progreso</h1></div></header>`;
-  h+='<div class="seg">'+META.map(b=>`<button data-b="${b.id}" class="${b.id===S.block?'on':''}">${b.n}</button>`).join('')+'</div>';
+  h+=selBloques(false);
   let hay=false; days.forEach(d=>{ for(const w of rangoSem()) if(volume(w,d.day)>0) hay=true; });
   if(!hay){ $('#app').innerHTML=h+'<div class="empty">Todavía no hay registros en este bloque. En cuanto completes un par de sesiones vas a ver tu progreso aquí.</div>'; bindBloque(); return; }
   h+='<h2 class="sec">Resultado de cada sesión</h2><div class="card" style="padding:8px"><table class="grid"><tr><th></th>'+rangoSem().map(w=>`<th>S${w}</th>`).join('')+'</tr>';
@@ -912,11 +936,11 @@ function textoCoach(){
 }
 function renderDatos(){
   clearInterval(relojDur);
-  const w=view.expw||S.week, b=META.find(x=>x.id===S.block)||{};
+  const w=view.expw||S.week, b=bloques().find(x=>x.id===S.block)||{};
   let h=`<header class="top"><div class="row"><h1>Planilla</h1></div></header>`;
-  h+='<div class="seg">'+META.map(x=>`<button data-b="${x.id}" class="${x.id===S.block?'on':''}">${x.n}</button>`).join('')+'</div>';
+  h+=selBloques(false);
   h+='<div class="chips">'+rangoSem().map(x=>`<button data-ew="${x}" class="${x===w?'on':''}">S${x}</button>`).join('')+'</div>';
-  h+=`<div class="hint">Exportando el <b>${esc(b.n)}</b> (hoja <b>${esc(b.hoja)}</b> de la planilla). Para cada ejercicio, copia y pega sobre la celda <b>Reps</b> de la serie 1 (columnas Reps · Rir · kg de esa semana).</div>`;
+  h+=`<div class="hint">Exportando el <b>${esc(b.n)}</b>${b.hoja?` (hoja <b>${esc(b.hoja)}</b> de la planilla)`:''}. Para cada ejercicio, copia y pega sobre la celda <b>Reps</b> de la serie 1 (columnas Reps · Rir · kg de esa semana).</div>`;
   let alguno=false;
   prog().forEach(d=>{
     const ses=S.sessions[sesKey(w,d.day)]; if(!ses||!Object.values(ses.ex||{}).some(e=>e.sets.some(s=>s.done))) return;
