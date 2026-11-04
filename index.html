@@ -637,12 +637,20 @@ function renderInicio(){
     const d=dayOf(S.activo.day);
     h+=`<button class="encurso" id="cont"><div class="t"><b>Entrenamiento en curso · ${esc(d?d.day:S.activo.day)}</b><span>Semana ${S.activo.w} · ${act.start?dur(Date.now()-act.start):''}</span></div><span class="pill">Seguir</span></button>`;
   }
+  // al empezar la S4 del último bloque: recordatorio para pedir el ajuste del bloque siguiente
+  const todos=bloques(), esUltimo=todos[todos.length-1].id===S.block, s4=prog().some(d=>contar(d,4).done>0);
+  if(esUltimo&&s4){
+    const cop=(S.coachCopiado||{})[S.block];
+    h+=`<div class="card" id="avisoCoach" style="border:1px solid var(--acc)"><b>${cop?'Resumen copiado el '+fCorta(cop):'Fin de bloque: pide el ajuste'}</b>
+      <div class="hint">${cop?'Pégalo en el chat con Claude para armar el bloque siguiente.':'Copia el resumen y pégalo en el chat con Claude. Con eso se ajustan los pesos y el plan del bloque siguiente.'}</div>
+      <button class="btn ${cop?'':'pri'}" id="copCoach">${cop?'Copiar de nuevo':'Copiar resumen para el coach'}</button></div>`;
+  }
   h+=selBloques(true);
   const nS=Math.max(nSemanas(),S.week);
   h+='<div class="chips scroll" id="chipsW">'+Array.from({length:nS},(_,i)=>i+1).map(w=>`<button data-w="${w}" class="${w===S.week?'on':''}">S${w}${w>4&&!rangoFechas(w)?'<small>nueva</small>':(rangoFechas(w)?`<small>${rangoFechas(w)}</small>`:'')}</button>`).join('')+'</div>';
   const xb=extraDe(S.block);
   if(xb&&xb.inicio&&S.week===1) h+=`<div class="hint">Ciclo nuevo. La S1 es de calibración: parte con los pesos calculados de tu Bloque 2 y hazla con RIR 2 de verdad. Si un peso te queda liviano, corrígelo ahí mismo. Desde la S2 la app sugiere solo con lo que registres en este ciclo.</div>`;
-  else if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios del ${esc((bloques().find(b=>b.id===xb.base)||{}).n||'')}, con los rangos y el RIR de su semana 4. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
+  else if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios${(bloques().find(b=>b.id===xb.base)||{}).n?' del '+esc(bloques().find(b=>b.id===xb.base).n):' del ciclo'}, con los rangos y el RIR de la semana 4 de la planilla. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
   h+=`<div class="semana"><div><b class="tnum">${sesiones}/${prog().length}</b><span>Sesiones</span></div><div><b class="tnum">${series}</b><span>Series</span></div><div><b class="tnum">${vol>=1000?fmt1(vol/1000)+'k':vol}</b><span>kg movidos</span></div></div>`;
   h+='<h2 class="sec">Rutinas · semana '+S.week+'</h2>';
   prog().forEach(d=>{
@@ -657,14 +665,15 @@ function renderInicio(){
       <button class="btn ${c.done>=c.tot&&c.done?'':'pri'}" data-day="${d.day}">${btn}</button></div>`;
   });
   // al terminar la semana 4 del último bloque se ofrece el siguiente
-  const todos=bloques(), esUltimo=todos[todos.length-1].id===S.block, s4=prog().some(d=>contar(d,4).done>0);
   if(esUltimo&&s4) h+=`<div class="card" style="text-align:center"><b>Terminaste el ${esc(bloqueNombre())}</b><div class="hint">Sigue con un bloque nuevo de 4 semanas: mismos ejercicios y pesos ajustados a tu rendimiento.</div><button class="btn pri" data-nuevo>Empezar Bloque ${todos.length+1}</button></div>`;
   h+=`<div class="hint" style="text-align:center">Versión ${APPVER}</div>`;
   $('#app').innerHTML=h;
   document.querySelectorAll('[data-nuevo]').forEach(b=>b.onclick=()=>{ if(confirm(`¿Crear el Bloque ${bloques().length+1} con los mismos ejercicios del ${bloqueNombre()}?`)) nuevoBloque(); });
+  if($('#copCoach')) $('#copCoach').onclick=()=>{ copy(textoCoach()); S.coachCopiado=Object.assign({},S.coachCopiado,{[S.block]:hoyISO()}); save(); render(); };
   document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{S.block=b.dataset.b;save();render();});
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.week=+b.dataset.w;save();render();});
-  const on=document.querySelector('#chipsW .on'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});
+  // centra la semana elegida moviendo solo la fila de semanas (scrollIntoView también movía la página y tapaba el aviso)
+  const on=document.querySelector('#chipsW .on'), cw=$('#chipsW'); if(on) cw.scrollLeft=on.offsetLeft-cw.offsetLeft-(cw.clientWidth-on.clientWidth)/2;
   document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>abrirSesion(b.dataset.day,S.week));
   if($('#cont')) $('#cont').onclick=()=>{ S.block=S.activo.key.split('|')[0]; S.week=S.activo.w; abrirSesion(S.activo.day,S.activo.w); };
 }
