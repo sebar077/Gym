@@ -174,6 +174,8 @@ body.contabs .timer{padding-bottom:calc(70px + env(safe-area-inset-bottom))} /* 
 .hses .hh{font-size:13px;color:var(--mut);margin-bottom:4px}
 .hses .hr{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px}
 .hses .hn{font-size:13px;color:var(--mut);margin-top:4px}
+.notasAnt{margin:2px 14px 8px;padding:8px 10px;border-left:3px solid var(--acc);background:rgba(127,127,127,.08);border-radius:6px;font-size:13px}
+.notasAnt .na{margin:2px 0}.notasAnt .na b{color:var(--mut);font-weight:600;font-size:12px}
 .mejor{background:var(--acc-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 
 /* resultado */
@@ -365,6 +367,56 @@ function iniciarCiclo2(){
   save();
 }
 iniciarCiclo2();
+// Bloque 2 del ciclo 2 (dic 2026): pesos de partida aprobados tras revisar el Bloque 1 (doble progresión, RIR 2 en la S1)
+const INICIO_B2={
+ 'PUSH|Extensión lateral de codo (cuff)':[17.5,'17,5 kg × 10–11 (polea de 4)'],
+ 'PUSH|Empuje en máquina prono':[80,'80 kg × 10–11, con RIR 2'],
+ 'PUSH|Press inclinado 30° en multipower':[60,'60 kg × 9–10 (bajas: 65 kg te llevó al fallo)'],
+ 'PUSH|Neutral Grip Shoulder Press Machine':[43.3,'43,3 kg × 10–11'],
+ 'PUSH|Pec Fly':[59,'~59 kg × 13–14 en la máquina nueva'],
+ 'PUSH|Elevaciones laterales sentado':[10,'10 kg × 13–13'],
+ 'PUSH|Extensiones Katana unilateral':[20,'20 kg × 8–9 (última polea)'],
+ 'PULL|Curl con barra en polea de pie':[50,'50 kg × 13–13–12 (Panatta)'],
+ 'PULL|Remo en T':[55,'55 kg × 11'],
+ 'PULL|Remo gironda unilateral':[40,'40 kg × 11–12 (Panatta)'],
+ 'PULL|Pull Over en polea alta unilateral':[37.5,'37,5 kg × 16–17 en las 3 series'],
+ 'PULL|Abducción unilatleral en polea':[12.5,'12,5 kg × 11–12'],
+ 'PULL|Curl con mancuernas sentado':[10,'10 kg × 13–14 (bajas desde 12,5)'],
+ 'LEGS|Crunch en máquina sentado':[54,'54 kg × 11'],
+ 'LEGS|Aductor en máquina V1':[72,'72 kg × 13–14, controlando la bajada (Bodytone)'],
+ 'LEGS|Sentadilla en multipower con Talon elevado':[72.5,'72,5 kg × 10'],
+ 'LEGS|Hiptrhust en máquina':[150,'150 kg × 13–14, descanso de más de 3 min'],
+ 'LEGS|Leg Extensions':[45,'45 kg × 13–14 (Freemotion, siempre la misma)'],
+ 'LEGS|Leg curl sentado':[44,'44 kg × 11–12 (Freemotion)'],
+ 'LEGS|Gemelo en máquina sentado':[40,'40 kg × 14'],
+ 'UPPER|Fondos en paralelas para pectoral':[140,'140 lb × 12 en la máquina sentado'],
+ 'UPPER|Press ligeramente inclinado 10° con mancuernas':[70,'70 kg (35 c/u) × 8–8–8; luego 37,5 c/u'],
+ 'UPPER|Remo con mancuerna unilateral':[60,'60 kg × 10 (4 poleas)'],
+ 'UPPER|Jalón al pecho unilateral en pull down':[40,'40 kg × 9 (Panatta)'],
+ 'UPPER|Pec Fly':[62,'~62 kg × 11–12 en la máquina nueva'],
+ 'UPPER|Dominadas neutras':[0,'asistida con ~12 kg × 7–8 (bajas la ayuda desde 18)'],
+ 'ARMS|Crunch abdominal':[54,'54 kg × 14'],
+ 'ARMS|High incline multipower shoulder press':[55,'55 kg × 9–9–9 con RIR 2'],
+ 'ARMS|Elevaciones laterales por detrás del cuerpo (cable altura de la cadera)':[15,'15 kg × 12'],
+ 'ARMS|Curl con barra de pie':[35,'35 kg × 11; luego 37,5'],
+ 'ARMS|Press francés con mancuernas tumbado':[52.5,'52,5 kg × 11–12 (máquina)'],
+ 'ARMS|Curl martillo en polea baja':[15,'15 kg × 11 unilateral, las 2 series'],
+ 'ARMS|Extensiones de codo cruzadas o en X':[15,'15 kg × 12–11, empieza con el izquierdo']
+};
+function iniciarBloque2(){
+  if(S.ciclo!==2||S.ini2) return;
+  const bs=bloques(); let b=bs.find(x=>x.n==='Bloque 2');
+  if(!b){
+    const b1=bs.find(x=>x.n==='Bloque 1'); if(!b1) return;
+    if(!Object.keys(S.sessions).some(k=>k.startsWith(b1.id+'|4|'))) return; // aún no terminas el Bloque 1
+    const todas=todosBloques(); let i=todas.length+1; while(todas.some(x=>x.id==='M'+i)) i++;
+    b={id:'M'+i,n:'Bloque 2',base:b1.base,ciclo:2}; S.bloquesExtra.push(b);
+  }
+  b.inicio=INICIO_B2; S.ini2=true; S.block=b.id; S.week=1; S.plan=null;
+  if(S.activo&&S.activo.key.split('|')[0]!==b.id) S.activo=null;
+  save();
+}
+iniciarBloque2();
 
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -560,6 +612,13 @@ function sugerencia(ex,day,w){
   if(comp.length===3){ const best=c=>Math.max(...c.sets.map(t=>e1rm(t)||0)); if(Math.max(best(comp[1]),best(comp[2]))<=best(comp[0])*1.01) r.estanc=true; }
   return r;
 }
+// comentarios de las sesiones anteriores de este ejercicio (más reciente primero)
+function notasPrevias(ex,day,w,max){
+  const ord=ordenKey(S.block,w);
+  return registros(ex.name).filter(r=>r.ord<ord&&(r.note||r.sets.some(t=>t.snote))).reverse().slice(0,max||2)
+    .map(r=>({et:`S${r.w}${r.day!==day?' · '+r.day.charAt(0)+r.day.slice(1).toLowerCase():''}${r.fecha?' · '+fCorta(r.fecha):''}`,
+      txt:[r.note].concat(r.sets.map((t,i)=>t.snote?`serie ${i+1}: ${t.snote}`:null)).filter(Boolean)}));
+}
 function historial(exName,curDay){
   const cur=sesKey(S.week,curDay);
   return registros(exName).filter(r=>r.k!==cur).reverse().map(r=>({bn:r.bn,bi:r.b,w:r.w,day:r.day,sets:r.sets,note:r.note,gym:r.gym,fecha:r.fecha}));
@@ -649,7 +708,8 @@ function renderInicio(){
   const nS=Math.max(nSemanas(),S.week);
   h+='<div class="chips scroll" id="chipsW">'+Array.from({length:nS},(_,i)=>i+1).map(w=>`<button data-w="${w}" class="${w===S.week?'on':''}">S${w}${w>4&&!rangoFechas(w)?'<small>nueva</small>':(rangoFechas(w)?`<small>${rangoFechas(w)}</small>`:'')}</button>`).join('')+'</div>';
   const xb=extraDe(S.block);
-  if(xb&&xb.inicio&&S.week===1) h+=`<div class="hint">Ciclo nuevo. La S1 es de calibración: parte con los pesos calculados de tu Bloque 2 y hazla con RIR 2 de verdad. Si un peso te queda liviano, corrígelo ahí mismo. Desde la S2 la app sugiere solo con lo que registres en este ciclo.</div>`;
+  if(xb&&xb.inicio&&xb.n==="Bloque 2"&&S.ciclo===2&&S.week===1) h+=`<div class="hint">Bloque 2: la S1 parte con los pesos acordados al revisar tu Bloque 1 (los ves como «Partida» en cada ejercicio). Hazla con RIR 2 de verdad y, si un peso te queda liviano o pesado, corrígelo ahí mismo. Usa siempre la misma máquina que en la S4. Desde la S2 la app sugiere con lo que registres.</div>`;
+  else if(xb&&xb.inicio&&S.week===1) h+=`<div class="hint">Ciclo nuevo. La S1 es de calibración: parte con los pesos calculados de tu Bloque 2 y hazla con RIR 2 de verdad. Si un peso te queda liviano, corrígelo ahí mismo. Desde la S2 la app sugiere solo con lo que registres en este ciclo.</div>`;
   else if(xb) h+=`<div class="hint">Bloque creado por la app: mismos ejercicios${(bloques().find(b=>b.id===xb.base)||{}).n?' del '+esc(bloques().find(b=>b.id===xb.base).n):' del ciclo'}, con los rangos y el RIR de la semana 4 de la planilla. El peso lo sugiere la app según tu última sesión en el mismo gimnasio y máquina.</div>`;
   h+=`<div class="semana"><div><b class="tnum">${sesiones}/${prog().length}</b><span>Sesiones</span></div><div><b class="tnum">${series}</b><span>Series</span></div><div><b class="tnum">${vol>=1000?fmt1(vol/1000)+'k':vol}</b><span>kg movidos</span></div></div>`;
   h+='<h2 class="sec">Rutinas · semana '+S.week+'</h2>';
@@ -717,6 +777,7 @@ function renderSesion(){
       <div class="cab"><div class="num">${hechas>=tg.length?'✓':e.n}</div>
         <div class="nom"><b>${esc(e.name)}</b><span>${esc(e.muscle||'')}${e.imp?' · '+esc(e.imp):''}</span></div>
         <button class="ib" data-info="${e.n}" aria-label="Técnica e historial"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+      ${(()=>{ const np=notasPrevias(e,day,w); return np.length?`<div class="notasAnt">${np.map(n=>`<div class="na"><b>💬 ${esc(n.et)}</b> ${n.txt.map(esc).join(' · ')}</div>`).join('')}</div>`:''; })()}
       <textarea rows="1" data-note="${e.n}" placeholder="Agregar notas aquí…">${esc(log.note)}</textarea>
       <div class="meta"><span class="acc">⏱ Descanso ${esc(e.rest||'2-3 min')}</span>${t0.mn!=null?`<span>Objetivo ${t0.mn}-${t0.mx} reps · RIR ${t0.rir!=null?t0.rir:'—'}</span>`:''}${t0.ini?`<span class="up">Partida: ${esc(t0.ini)}</span>`:''}${sug?`<span class="${sug.c}">${esc(sug.t)}</span>`:''}${sug&&sug.estanc?'<span class="down">Sin mejora en 3 sesiones comparables: evalúa deload o cambio de variante</span>':''}<button class="maq" data-maq="${e.n}">🏷 ${log.maq?esc(log.maq):'Máquina'}</button></div>
       <table class="tabla"><tr><th>SERIE</th><th>ANTERIOR</th><th>KG</th><th>REPS</th><th>RIR</th><th></th></tr>`;
@@ -828,7 +889,7 @@ function infoEjercicio(e,day){
   list.slice(0,10).forEach(s=>{
     h+=`<div class="hses"><div class="hh">${s.bn} · Semana ${s.w}${s.day!==day?' · '+s.day:''}${s.gym?' · '+esc(s.gym):''}${s.fecha?' · '+fCorta(s.fecha):''}</div><div class="hr">${s.sets.map((t,i)=>`<span>${i+1}) <b>${nf(t.kg)}×${nf(t.reps)}</b> RIR ${nf(t.rir)}</span>`).join('')}</div>`;
     const ns=s.sets.map((t,i)=>t.snote?`Serie ${i+1}: ${esc(t.snote)}`:null).filter(Boolean);
-    if(ns.length) h+=ns.map(x=>`<div class="hn">${x}</div>`).join(''); else if(s.note) h+=`<div class="hn">${esc(s.note)}</div>`;
+    if(s.note) h+=`<div class="hn">💬 ${esc(s.note)}</div>`; if(ns.length) h+=ns.map(x=>`<div class="hn">${x}</div>`).join('');
     h+='</div>';
   });
   abrirHoja(h);
@@ -1038,7 +1099,7 @@ function renderDatos(){
   const cargar=txt=>{
     try{ const o=JSON.parse(txt);
       if(Array.isArray(o)){ S.plan=o; save(); toast('Plan actualizado'); }
-      else if(o.sessions){ if(!confirm('¿Reemplazar todos los datos de este teléfono por los del respaldo?')) return; S=o; gymHabCache=null; iniciarCiclo2(); save(); toast('Respaldo restaurado'); }
+      else if(o.sessions){ if(!confirm('¿Reemplazar todos los datos de este teléfono por los del respaldo?')) return; S=o; gymHabCache=null; iniciarCiclo2(); iniciarBloque2(); save(); toast('Respaldo restaurado'); }
       else { toast('Formato no reconocido'); return; }
       render();
     }catch(e){ toast('No se pudo leer el texto'); }

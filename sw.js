@@ -1,4 +1,4 @@
-const CACHE='gym-v7';
+const CACHE='gym-v9';
 const FILES=['./','./index.html','./icon.png'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
